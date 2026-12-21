@@ -16,13 +16,13 @@ Die Oberfläche ist EasyVNA-TNG, die Hardware-Schicht kommt aus DipStick und der
 
 ## Status
 
-- **Release r5** – läuft auf HW 2.2 (DM5CQ, 21.12.2026). USB: COM-Port erscheint, Windows meldet noch eine Warnung – r5 bringt Diagnose dazu.
+- **Release r6** – läuft auf HW 2.2 (DM5CQ, 21.12.2026). USB in r6 über den USB-Interrupt – Test steht aus.
 - Bitte nach dem Aufspielen kalibrieren und eine bekannte Antenne mit der Original-Firmware vergleichen.
 - Fehler bitte als Issue melden.
 
 ## Firmware
 
-[`firmware/EasyVNA-TNG-F-0.4.9-r5.bin`](firmware/EasyVNA-TNG-F-0.4.9-r5.bin) – 155 KB
+[`firmware/EasyVNA-TNG-F-0.4.9-r6.bin`](firmware/EasyVNA-TNG-F-0.4.9-r6.bin) – 156 KB
 
 **Aufspielen:** Datei in `update.bin` umbenennen → Gerät aus → mittlere Taste halten und einschalten →
 `update.bin` auf das Laufwerk kopieren → auswerfen → aus- und einschalten.
@@ -34,6 +34,14 @@ Die Oberfläche ist EasyVNA-TNG, die Hardware-Schicht kommt aus DipStick und der
 > 140, 150, 155, 160 KB angenommen – 165, 170, 176 KB abgelehnt. `make f1` bricht ab, wenn das Image zu groß wird.
 
 Alle Details, Unterschiede zum NanoVNA-F V2 und eine Prüf-Liste: [LIESMICH-NanoVNA-F.md](LIESMICH-NanoVNA-F.md)
+
+## Neu in r6
+
+- **USB über den USB-Interrupt (IRQ 20).** Die Diagnose von r5 zeigte `RST 7 REQ 22 CFG 0 … 8006/0100`:
+  Windows setzte das Gerät während der Anmeldung immer wieder zurück. Ein nur gepolltes Gerät muss nach
+  SET_ADDRESS innerhalb von 2 ms die neue Adresse übernehmen – beim Zeichnen des Bildschirms vergehen aber
+  zig Millisekunden ohne Abfrage. Jetzt antwortet USB sofort aus dem Interrupt; die Hauptschleife sperrt
+  den Interrupt kurz, wenn sie selbst Daten schiebt.
 
 ## Neu in r5
 

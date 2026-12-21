@@ -269,7 +269,29 @@ static void ep2_take(void) {
   for (int i = 0; i < n; i++) { rxbuf[rx_h] = pkt[i]; rx_h = (uint16_t)((rx_h + 1) % RXB); }
 }
 
+#ifdef DT_F1
+/* EasyVNA-TNG-F r6: r5 showed "RST 7 REQ 22 CFG 0": Windows kept resetting the device during
+   enumeration. A polled device has to switch to its new address within 2 ms of SET_ADDRESS (and
+   answer the next request soon after); while the screen is drawn the main loop does not poll for
+   tens of milliseconds. So on the NanoVNA-F the USB low-priority interrupt (IRQ 20) does the work.
+   usb_poll() from the main loop masks that interrupt while it runs, so both never touch the
+   endpoint registers at the same time; the ring buffers have one writer each. */
+#define NVIC_ISER0 REG(0xE000E100)
+#define NVIC_ICER0 REG(0xE000E180)
+#define NVIC_ICPR0 REG(0xE000E280)
+#define USB_IRQ_BIT (1u << 20)
+static bool irq_on;
+static void usb_service(void);
+void USB_LP_IRQHandler(void) { usb_service(); }
 void usb_poll(void) {
+  if (irq_on) { NVIC_ICER0 = USB_IRQ_BIT; __asm volatile ("dsb\n isb"); }
+  usb_service();
+  if (irq_on) NVIC_ISER0 = USB_IRQ_BIT;
+}
+static void usb_service(void) {
+#else
+void usb_poll(void) {
+#endif
   uint32_t is = ISTR;
   if (is & 0x0400) {                          /* RESET */
     ISTR = (uint16_t)~0x0400u;
@@ -324,6 +346,12 @@ void usb_init(void) {
   ISTR = 0;
   reset_endpoints();
 #ifdef DT_F1
+  CNTR = 0x8000u | 0x0400u;                   /* interrupts on transfer done and on bus reset */
+  ISTR = 0;
+  NVIC_ICPR0 = USB_IRQ_BIT;
+  NVIC_ISER0 = USB_IRQ_BIT;
+  irq_on = true;
+  __asm volatile ("cpsie i");                 /* main() switched every other interrupt source off */
   PIN_HI(GPIOC, 10);                          /* pull-up on: the host enumerates us */
 #else
   USB_CFG &= ~2u;                             /* pull-up on: the host enumerates us */

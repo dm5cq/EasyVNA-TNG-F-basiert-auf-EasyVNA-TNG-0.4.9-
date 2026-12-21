@@ -712,7 +712,7 @@ static void setup_draw(void) {
 #endif
 #if defined(DT_F1)
     txt(100, y, &f_20, 1, TX(C_TA), AL_LEFT, "TNX OE4JHW FOR EASYVNA-TNG!"); y += 30;
-    txt(100, y, &f_20, 1, TX(C_LA), AL_LEFT, "NANOVNA-F PORT R5 BY DM5CQ / OE8KKS"); y += 30;
+    txt(100, y, &f_20, 1, TX(C_LA), AL_LEFT, "NANOVNA-F PORT R6 BY DM5CQ / OE8KKS"); y += 30;
     txt(100, y, &f_20, 1, TX(C_LA), AL_LEFT, "NANOVNA-F (DEEPELEC) " S_DOT " STM32F103 " S_DOT " HW 2.2"); y += 30;
 #elif defined(DT_FV2_REVC)
     txt(100, y, &f_20, 1, TX(C_LA), AL_LEFT, "FIRMWARE BY OE4JHW"); y += 30;
