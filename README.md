@@ -1,10 +1,14 @@
 # EasyVNA-TNG-F – EasyVNA-TNG für den Original-NanoVNA-F (Deepelec, HW 2.2)
 
+> **Fork von [AlpineRadioWaves/EasyVNA](https://github.com/AlpineRadioWaves/EasyVNA)** – die Entwicklung
+> kommt von dort (OE4JHW, Ordner [`tng/`](https://github.com/AlpineRadioWaves/EasyVNA/tree/main/tng)).
+> Bitte Original-EasyVNA und den WebFlasher dort nutzen, wenn du einen NanoVNA-H, -H4 oder NanoVNA-F V2 hast.
+
 Ein weiterer Fork von **EasyVNA-TNG** (OE4JHW) für den **Original-NanoVNA-F** von BH5HNU / Deepelec
 (4,3"-Gerät, STM32F103VE, Si5351 + TLV320AIC3204), gemacht für **Hardware 2.2**.
 Die Oberfläche ist EasyVNA-TNG, die Hardware-Schicht kommt aus DipStick und der Original-Firmware.
 
-*A fork of EasyVNA-TNG for the original NanoVNA-F by BH5HNU / Deepelec (hardware 2.2). Test build, GPL v3.*
+*A fork of [AlpineRadioWaves/EasyVNA](https://github.com/AlpineRadioWaves/EasyVNA) (EasyVNA-TNG) for the original NanoVNA-F by BH5HNU / Deepelec (hardware 2.2). Test build, GPL v3.*
 
 ![Start und Menü](doc/nanovna-f/Bildschirme_1_Start_und_Menue.png)
 
@@ -55,6 +59,8 @@ Neue Dateien: `board/rf_f1.c` (erweitert), `board/fastmath_f1.c`, `board/link_f1
 | [HamRadioDude/NanoVNA-DipStick](https://github.com/HamRadioDude/NanoVNA-DipStick) | HamRadioDude | Hardware-Schicht `NANOVNA_F_V2/` und NanoVNA-F-Port `NANOVNA_F/` (rf_f1.c, si5351_f.c, aic3204_f.c), Akku-Erkennung |
 | [flyoob/NanoVNA-F](https://github.com/flyoob/NanoVNA-F) | BH5HNU / Deepelec | Si5351- und AIC3204-Treiber, Pinbelegung, Takt, Bootloader-Adresse, S21-Pfad |
 | [DiSlord/NanoVNA-D](https://github.com/DiSlord/NanoVNA-D), [ttrftech/NanoVNA](https://github.com/ttrftech/NanoVNA) | DiSlord, edy555 | Kalibrier-Mathematik (über EasyVNA-TNG) |
+
+Stand der Übernahme: EasyVNA Commit [`d0e048e`](https://github.com/AlpineRadioWaves/EasyVNA/commit/d0e048ebeca92433d3244b7001216503d34cd6a4), DipStick Commit [`a83df11`](https://github.com/HamRadioDude/NanoVNA-DipStick/commit/a83df11).
 
 Danke an alle Autoren. Die Original-Beschreibung von EasyVNA-TNG steht in [README-EasyVNA-TNG.md](README-EasyVNA-TNG.md).
 
