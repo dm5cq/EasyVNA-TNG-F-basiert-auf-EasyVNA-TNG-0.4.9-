@@ -47,7 +47,7 @@ enum {
   H_NONE = 0, H_SIDE0 = 1, H_SIDE4 = 5, H_DISPLAY = 10, H_THEME, H_ALARM, H_ALARM_LIM, H_TILE0 = 20, H_TILE3 = 23,
   H_SKIP = 30, H_OK, H_CANCEL, H_LATER, H_HAMCALL, H_CBSKIP, H_OPT0 = 40, H_OPT1, H_OPT2, H_OPT3, H_OPT4,
   H_KEY0 = 50, /* .. 50 + 39 keyboard keys */ H_KEYEND = 95, H_TITLE = 100, H_CHART, H_SWRVAL, H_BANDS, H_ROW0 = 110, H_ROW4 = 114,
-  H_TOGGLE_HAM = 120, H_TOGGLE_CB, H_SAVE, H_DEL, H_SPECIAL, H_THM0 = 130 /* .. 130 + THEME_COUNT - 1 */
+  H_TOGGLE_HAM = 120, H_TOGGLE_CB, H_SAVE, H_DEL, H_SPECIAL, H_THM0 = 130 /* .. 130 + THEME_COUNT - 1 */, H_BRIGHT = 140, H_DIM
 };
 /* the colour themes by name (EasyVNA-TNG-F: three easier-to-read ones in place of black/white) */
 #ifdef DT_F1
@@ -617,11 +617,16 @@ static uint32_t kp_value(int unit_mhz) {
 }
 
 static bool info_rf;                         /* SETUP -> INFO: receiver check done */
-static rf_check_t info_rc[4];
+#ifdef DT_F1
+#define RC_N 6                                    /* EasyVNA-TNG-F r2: also 70 cm and 23 cm */
+#else
+#define RC_N 4
+#endif
+static rf_check_t info_rc[RC_N];
 static void info_rf_check(void) {
-  static const uint32_t f[4] = {3600000, 14200000, 50000000, 145000000};
+  static const uint32_t f[6] = {3600000, 14200000, 50000000, 145000000, 435000000, 1296000000u};
   bool p = sweep_paused(); sweep_pause(true);
-  for (int i = 0; i < 4; i++) rf_check(f[i], &info_rc[i]);
+  for (int i = 0; i < RC_N; i++) rf_check(f[i], &info_rc[i]);
   sweep_pause(p);
   info_rf = true; need_full = true;
 }
@@ -648,6 +653,22 @@ static void setup_draw(void) {
   } else if (setup_page == 3) {
     txt(100, 80, &f_27, 3, TX(C_PE), AL_LEFT, "SCREEN");
     static const uint8_t roles[5] = {C_OR, C_PE, C_LA, C_TA, C_BL};
+#ifdef DT_F1
+    /* EasyVNA-TNG-F r2: five themes as short rows (the ring marks the active one), then brightness and dimming */
+    int st = 52, rh = 48;
+    for (int i = 0; i < THEME_COUNT; i++) {
+      option_row(100, 116 + i * st, 364, rh, roles[i % 5], theme_name[i], 0, H_THM0 + i);
+      if (i == cfg.theme) gfx_rframe(100, 116 + i * st, 364, rh, 0, rh / 2, rh / 2, 0, 4, LINE());
+    }
+    int y3 = 116 + THEME_COUNT * st + 6, rh2 = 64, st2 = 70;
+    char bb[24], *bp = sc(bb, "BRIGHTNESS "); bp = fmt_int(bp, bright_pct[bright_idx()]); sc(bp, " %");
+    option_row(100, y3, 364, rh2, C_TA, bb, "TAP FOR THE NEXT STEP", H_BRIGHT);
+    char db[24], *dp = sc(db, "DIM AFTER ");
+    if (dim_min[dim_idx()]) { dp = fmt_int(dp, dim_min[dim_idx()]); sc(dp, " MIN"); } else sc(dp, "NEVER");
+    option_row(100, y3 + st2, 364, rh2, C_LA, db, "WITHOUT A TAP OR KEY " S_DOT " ANY TOUCH WAKES IT", H_DIM);
+    option_row(100, y3 + 2 * st2, 364, rh2, C_BL, "ROTATE 180" S_DEG, cfg.flip ? "TURNED " S_DOT " TAP TO TURN BACK" : "NORMAL " S_DOT " TAP TO TURN", H_OPT3);
+    option_row(100, y3 + 3 * st2, 364, rh2, C_RE, "TOUCH", "CALIBRATE THE TOUCH PANEL (3 TARGETS)", H_OPT4);
+#else
     int st = THEME_COUNT > 3 ? 68 : 80, rh = THEME_COUNT > 3 ? 64 : 70;
     for (int i = 0; i < THEME_COUNT; i++) {
       option_row(100, 120 + i * st, 364, rh, roles[i % 5], theme_name[i], i == cfg.theme ? "THEME " S_DOT " ACTIVE" : "THEME", H_THM0 + i);
@@ -656,6 +677,7 @@ static void setup_draw(void) {
     int y3 = 128 + THEME_COUNT * st;
     option_row(100, y3, 364, rh, C_BL, "ROTATE 180" S_DEG, cfg.flip ? "TURNED " S_DOT " TAP TO TURN BACK" : "NORMAL " S_DOT " TAP TO TURN", H_OPT3);
     option_row(100, y3 + st + 4, 364, rh, C_RE, "TOUCH", "CALIBRATE THE TOUCH PANEL (3 TARGETS)", H_OPT4);
+#endif
   } else if (setup_page == 4) {
     txt(100, 80, &f_27, 3, TX(C_PE), AL_LEFT, "SOUND");
     option_row(100, 124, 364, 84, C_OR, start_sound_on() ? "START SOUND ON" : "START SOUND OFF", "THE FANFARE AT SWITCH-ON " S_DOT " TAP TO CHANGE", H_OPT0);
@@ -684,7 +706,7 @@ static void setup_draw(void) {
 #endif
 #if defined(DT_F1)
     txt(100, y, &f_20, 1, TX(C_TA), AL_LEFT, "TNX OE4JHW FOR EASYVNA-TNG!"); y += 30;
-    txt(100, y, &f_20, 1, TX(C_LA), AL_LEFT, "NANOVNA-F PORT BY DM5CQ / OE8KKS"); y += 30;
+    txt(100, y, &f_20, 1, TX(C_LA), AL_LEFT, "NANOVNA-F PORT R2 BY DM5CQ / OE8KKS"); y += 30;
     txt(100, y, &f_20, 1, TX(C_LA), AL_LEFT, "NANOVNA-F (DEEPELEC) " S_DOT " STM32F103 " S_DOT " HW 2.2"); y += 30;
 #elif defined(DT_FV2_REVC)
     txt(100, y, &f_20, 1, TX(C_LA), AL_LEFT, "FIRMWARE BY OE4JHW"); y += 30;
@@ -728,8 +750,8 @@ static void setup_draw(void) {
       static const char *const hd[5] = {"MHZ", "REF", "PORT", "NOISE", "IF HZ"};
       for (int c = 0; c < 5; c++) txt(cx[c], y, &f_20, 1, TX(C_OR), c ? AL_RIGHT : AL_LEFT, hd[c]);
       y += 28;
-      static const char *const fn[4] = {"3.6", "14.2", "50", "145"};
-      for (int i = 0; i < 4; i++) {
+      static const char *const fn[6] = {"3.6", "14.2", "50", "145", "435", "1296"};
+      for (int i = 0; i < RC_N; i++) {
         txt(cx[0], y, &f_20, 1, TX(C_LA), AL_LEFT, fn[i]);
         fmt_int(b, info_rc[i].ref_pp); txt(cx[1], y, &f_20, 1, TX(C_LA), AL_RIGHT, b);
         fmt_int(b, info_rc[i].dut_pp); txt(cx[2], y, &f_20, 1, TX(C_LA), AL_RIGHT, b);
@@ -1926,7 +1948,8 @@ static void ant_draw_tune(void) {
     bool on = fabsf(pc) < 0.5f;
     if (on) {
       txt(100, 244, &f_23, 1, TX(C_PE), AL_LEFT, "RESONANT ON TARGET");
-      txt(464, 236, &f_huge, 0, TX(C_LA), AL_RIGHT, "OK");
+      /* EasyVNA-TNG-F: the 120 px font holds digits only, so "OK" there drew nothing */
+      txt(464, 236 + (f_huge.height - f_44.height) / 2, &f_44, 4, TX(C_LA), AL_RIGHT, "OK");
     } else {
       p = sc(b, d > 0 ? "CUT " : "ADD TO "); sc(p, ant_last == 2 ? "THE RADIATOR" : ant_last == 3 ? "THE WIRE" : "EACH LEG");
       txt(100, 244, &f_23, 1, TX(C_PE), AL_LEFT, b);
@@ -2412,6 +2435,12 @@ static void action(int id, bool hold) {
       } else kb_key(id);
     } else if (setup_page == 2 && id >= H_OPT0 && id < H_OPT0 + 3) {
       cfg.region = (uint8_t)(id - H_OPT0 + 1); cfg.ham_band = 3; cfg_save(); need_full = true;
+#ifdef DT_F1
+    } else if (setup_page == 3 && id == H_BRIGHT) {
+      bright_next(); backlight_set(bright_pct[bright_idx()]); need_full = true;
+    } else if (setup_page == 3 && id == H_DIM) {
+      dim_next(); need_full = true;
+#endif
     } else if (setup_page == 3 && id >= H_THM0 && id < H_THM0 + THEME_COUNT) {
       cfg.theme = (uint8_t)(id - H_THM0); gfx_set_theme(cfg.theme); cfg_save(); need_full = true;
     } else if (setup_page == 3 && id == H_OPT3) {
@@ -2638,6 +2667,27 @@ static int down_id;
 void ui_task(void) {
   if (need_full) draw_full();
   event_t e = input_poll();
+#ifdef DT_F1
+  /* EasyVNA-TNG-F r2: dim the screen after a while without input; the first touch or key only wakes it */
+  {
+    static uint32_t last_input; static bool dimmed, swallow;
+    uint32_t t = now_ms();
+    if (!last_input) last_input = t;
+    if (e.type != EV_NONE) {
+      last_input = t;
+      if (dimmed) {
+        dimmed = false; backlight_set(bright_pct[bright_idx()]);
+        if (e.type == EV_TOUCH_DOWN) swallow = true;
+        e.type = EV_NONE;
+      } else if (swallow) {
+        if (e.type == EV_TOUCH_UP) swallow = false;
+        e.type = EV_NONE;
+      }
+    } else if (!dimmed && dim_min[dim_idx()] && t - last_input > (uint32_t)dim_min[dim_idx()] * 60000u) {
+      dimmed = true; backlight_set(10 < bright_pct[bright_idx()] ? 10 : 5);
+    }
+  }
+#endif
   switch (e.type) {
   case EV_KEY_LEFT: case EV_KEY_RIGHT: case EV_KEY_MID: case EV_KEY_MID_LONG: key(e.type); break;
   case EV_TOUCH_DOWN:

@@ -119,6 +119,30 @@ void prefs_load(void) {
   if (p->magic == TNG_MAGIC && p->checksum == checksum(p, offsetof(prefs_t, checksum))) prefs = *p;
   else memset(&prefs, 0, sizeof prefs);
 }
+#ifdef DT_F1
+/* EasyVNA-TNG-F r2: brightness and dimming, in their own 2 KB page (FLASH2_BASE + 0xA800, unused
+   until now) so neither the settings nor the alarm record change layout. Both are stored as steps
+   after the default, so an empty record (all 0) means 75 % and dim after 5 min. */
+#define SCREEN_ADDR (FLASH2_BASE + 0xA800u)
+typedef struct { uint32_t magic; uint8_t bright, dim, _r[2]; uint32_t checksum; } screen_t;
+static screen_t scrp;
+const uint8_t bright_pct[BRIGHT_N] = {10, 25, 50, 75, 100};
+const uint8_t dim_min[DIM_N] = {0, 1, 2, 5, 10};
+void screen_prefs_load(void) {
+  const screen_t *p = (const screen_t *)fptr(SCREEN_ADDR);
+  if (p->magic == TNG_MAGIC && p->checksum == checksum(p, offsetof(screen_t, checksum)) && p->bright < BRIGHT_N && p->dim < DIM_N) scrp = *p;
+  else memset(&scrp, 0, sizeof scrp);
+}
+static void screen_prefs_save(void) {
+  scrp.magic = TNG_MAGIC;
+  scrp.checksum = checksum(&scrp, offsetof(screen_t, checksum));
+  if (flash2_erase(SCREEN_ADDR, FLASH2_SECTOR)) flash2_write(SCREEN_ADDR, &scrp, sizeof scrp);
+}
+int  bright_idx(void) { return (scrp.bright + 3) % BRIGHT_N; }
+int  dim_idx(void) { return (scrp.dim + 3) % DIM_N; }
+void bright_next(void) { scrp.bright = (uint8_t)((scrp.bright + 1) % BRIGHT_N); screen_prefs_save(); }
+void dim_next(void) { scrp.dim = (uint8_t)((scrp.dim + 1) % DIM_N); screen_prefs_save(); }
+#endif
 bool alarm_on(int mode) { return mode >= 0 && mode < 3 && !prefs.alarm_off[mode]; }
 void alarm_toggle(int mode) {
   if (mode < 0 || mode > 2) return;

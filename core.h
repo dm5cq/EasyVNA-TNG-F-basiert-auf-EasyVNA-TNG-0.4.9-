@@ -51,6 +51,18 @@ int  calage_starts(void);
 #define ALARM_LIMITS 4
 extern const float alarm_limits[ALARM_LIMITS];
 void prefs_load(void);
+#ifdef DT_F1
+/* EasyVNA-TNG-F r2: screen brightness and dimming after a time without input */
+#define BRIGHT_N 5
+#define DIM_N 5
+extern const uint8_t bright_pct[BRIGHT_N];        /* 10 25 50 75 100 % */
+extern const uint8_t dim_min[DIM_N];              /* 0 = never, 1 2 5 10 minutes */
+void screen_prefs_load(void);
+int  bright_idx(void);
+int  dim_idx(void);
+void bright_next(void);
+void dim_next(void);
+#endif
 bool alarm_on(int mode);
 void alarm_toggle(int mode);
 int  alarm_limit_idx(void);

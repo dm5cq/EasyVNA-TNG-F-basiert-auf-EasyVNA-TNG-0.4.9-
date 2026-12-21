@@ -16,13 +16,13 @@ Die Oberfläche ist EasyVNA-TNG, die Hardware-Schicht kommt aus DipStick und der
 
 ## Status
 
-- **Release r1** – läuft auf HW 2.2 (DM5CQ, 21.12.2026).
+- **Release r2** – r1 läuft auf HW 2.2 (DM5CQ, 21.12.2026); r2 baut darauf auf.
 - Bitte nach dem Aufspielen kalibrieren und eine bekannte Antenne mit der Original-Firmware vergleichen.
 - Fehler bitte als Issue melden.
 
 ## Firmware
 
-[`firmware/EasyVNA-TNG-F-0.4.9-r1.bin`](firmware/EasyVNA-TNG-F-0.4.9-r1.bin) – 145 KB
+[`firmware/EasyVNA-TNG-F-0.4.9-r2.bin`](firmware/EasyVNA-TNG-F-0.4.9-r2.bin) – 146 KB
 
 **Aufspielen:** Datei in `update.bin` umbenennen → Gerät aus → mittlere Taste halten und einschalten →
 `update.bin` auf das Laufwerk kopieren → auswerfen → aus- und einschalten.
@@ -34,6 +34,14 @@ Die Oberfläche ist EasyVNA-TNG, die Hardware-Schicht kommt aus DipStick und der
 > 140, 150, 155, 160 KB angenommen – 165, 170, 176 KB abgelehnt. `make f1` bricht ab, wenn das Image zu groß wird.
 
 Alle Details, Unterschiede zum NanoVNA-F V2 und eine Prüf-Liste: [LIESMICH-NanoVNA-F.md](LIESMICH-NanoVNA-F.md)
+
+## Neu in r2
+
+- **Helligkeit** einstellbar: 10 / 25 / 50 / 75 / 100 % (SETUP → SCREEN, wie die Original-Firmware über PA2 / Timer 2).
+- **Display dimmen** nach 1 / 2 / 5 / 10 Minuten ohne Bedienung (oder nie); die erste Berührung oder Taste weckt nur auf.
+- **RF CHECK** jetzt auch bei **435 MHz** und **1296 MHz**.
+- Antennenrechner: das große **„OK“** wird wieder angezeigt (die 120-px-Schrift hat nur Ziffern – auch im Original).
+- Bootloader-Grenze gemessen: **160 KB**; `make f1` bricht bei größeren Images ab.
 
 ## Neu in r1
 

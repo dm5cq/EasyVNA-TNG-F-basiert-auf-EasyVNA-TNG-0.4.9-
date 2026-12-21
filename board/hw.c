@@ -779,3 +779,37 @@ char *fmt_hex(char *b, uint32_t v, int digits) {
   b[digits] = 0;
   return b + digits;
 }
+
+#ifdef DT_F1
+/* EasyVNA-TNG-F r2: screen brightness on the original NanoVNA-F. PA2 drives the backlight through
+   timer 2 channel 3, exactly as the stock firmware does it (MX_TIM2_Init: prescaler 71, period 1999,
+   PWM mode 1, active high; it starts at 1500 of 2000 = 75 %). 73.728 MHz / 72 / 2000 = 512 Hz. */
+#define RCC_APB1ENR_F REG(0x4002101C)
+#define TIM2_BASE  0x40000000u
+#define TIM2_CR1   REG(TIM2_BASE + 0x00)
+#define TIM2_EGR   REG(TIM2_BASE + 0x14)
+#define TIM2_CCMR2 REG(TIM2_BASE + 0x1C)
+#define TIM2_CCER  REG(TIM2_BASE + 0x20)
+#define TIM2_PSC   REG(TIM2_BASE + 0x28)
+#define TIM2_ARR   REG(TIM2_BASE + 0x2C)
+#define TIM2_CCR3  REG(TIM2_BASE + 0x3C)
+void backlight_set(int pct) {
+  static int on;
+  if (pct < 5) pct = 5;                              /* never fully dark: the screen must stay findable */
+  if (pct > 100) pct = 100;
+  if (!on) {
+    RCC_APB1ENR_F |= 1u << 0;                        /* timer 2 clock */
+    TIM2_CR1 = 0;
+    TIM2_PSC = 71;
+    TIM2_ARR = 1999;
+    TIM2_CCMR2 = (6u << 4) | (1u << 3);              /* channel 3: PWM mode 1, preload */
+    TIM2_CCER = 1u << 8;                             /* channel 3 output, active high */
+    TIM2_CCR3 = (uint32_t)pct * 20;
+    TIM2_EGR = 1;
+    TIM2_CR1 = 1;
+    pin_mode(GPIOA, 2, 0xA);                         /* PA2: alternate function, push-pull, 2 MHz */
+    on = 1;
+  }
+  TIM2_CCR3 = (uint32_t)pct * 20;
+}
+#endif

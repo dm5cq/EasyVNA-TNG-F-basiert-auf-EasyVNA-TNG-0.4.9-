@@ -35,6 +35,9 @@ void lcd_set_flip(int on) { flipped = on; }
 /* the panel's memory as it reads back: the turned picture comes back turned again */
 static uint16_t get(int x, int y) { if (flipped) { x = LCD_W - 1 - x; y = LCD_H - 1 - y; } return fb[y][x]; }
 static int sim_beeps, sim_last_hz;
+#ifdef DT_F1
+void backlight_set(int pct) { (void)pct; }   /* EasyVNA-TNG-F r2 */
+#endif
 void buzzer_tone(uint32_t hz) { if (hz && !sim_last_hz) sim_beeps++; sim_last_hz = (int)hz; }
 int lcd_read(int x, int y, int w, int h, uint16_t *px) {
   if (lcd_read_fmt < 0) return 0;

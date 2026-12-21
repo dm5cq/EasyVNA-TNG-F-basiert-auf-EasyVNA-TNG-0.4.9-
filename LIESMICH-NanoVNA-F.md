@@ -3,12 +3,14 @@
 Dies ist ein Zweig von **EasyVNA-TNG** (OE4JHW) für den **Original-NanoVNA-F** von BH5HNU / Deepelec
 (4,3"-Gerät, STM32F103VE, Si5351 + TLV320AIC3204). Geschrieben für **Hardware 2.2**.
 
-> **Status: Release r1. Läuft auf HW 2.2 (DM5CQ). TNX OE4JHW für EasyVNA-TNG!**
+> **Status: Release r2. Läuft auf HW 2.2 (DM5CQ). TNX OE4JHW für EasyVNA-TNG!**
 > Der Bootloader wird **nie** verändert: Du kommst immer zur Original-Firmware zurück.
 
 ## Datei
 
-`firmware/EasyVNA-TNG-F-0.4.9-r1.bin` (145 KB)
+`firmware/EasyVNA-TNG-F-0.4.9-r2.bin` (146 KB)
+
+**r2:** Helligkeit (10–100 %), Display dimmen nach 1–10 Minuten, RF CHECK bis 1296 MHz, großes „OK“ im Antennenrechner repariert.
 
 **r1:** drei neue Farbthemen (LCARS BRIGHT, AMBER NIGHT, HIGH CONTRAST) statt Schwarz/Weiß, SWR unter 2 in Grün, keine Test-Kennzeichnung mehr.
 
@@ -45,7 +47,7 @@ Firmware gestartet. Ab test2 ist das Image kleiner als DipStick (150,5 KB), das 
 | Piepser | PA10 (wie Original), Ruhepegel LOW |
 | Akku-Anzeige | HW 2.2: halbe Zellspannung an PC0 (HW 3.x wird automatisch erkannt) |
 | USB | **noch nicht** dabei (Web-App/PC-Programme gehen nicht) |
-| Helligkeit | bleibt so, wie der Bootloader sie einstellt |
+| Helligkeit | 10 / 25 / 50 / 75 / 100 % (Standard 75 %), Dimmen nach 1–10 min (Standard 5 min) |
 | Farbthemen | LCARS COLOR, LCARS BRIGHT, AMBER NIGHT, HIGH CONTRAST, WHITE / BLACK |
 | Gutes SWR | unter 2 in Grün |
 | Einstellungen | im Flash ab 0x0803C000 (Original-Daten ab 0x08078000 bleiben unberührt) |
@@ -62,7 +64,7 @@ Firmware gestartet. Ab test2 ist das Image kleiner als DipStick (150,5 KB), das 
 ## Was geprüft wurde (ohne Gerät)
 
 - Baut ohne Warnung mit `arm-none-eabi-gcc` (`make f1`).
-- Programm 145 KB, unter der gemessenen Bootloader-Grenze von 160 KB; Startadresse und Vektortabelle stimmen.
+- Programm 146 KB, unter der gemessenen Bootloader-Grenze von 160 KB; Startadresse und Vektortabelle stimmen.
 - RAM: 44,9 KB belegt, über 6 KB bleiben für den Stack.
 - Alle 71 Bildschirme im PC-Simulator (`make sim-f1`) gezeichnet.
 - Die Builds für den NanoVNA-F V2 (Rev.D, Rev.C) bauen weiter unverändert.

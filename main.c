@@ -130,6 +130,10 @@ int main(void) {
   cfg_load();
   calage_boot();
   prefs_load();
+#ifdef DT_F1
+  screen_prefs_load();
+  backlight_set(bright_pct[bright_idx()]);
+#endif
   usb_init();
   input_init();
   if (!cfg.touch_ok) touch_calibrate();
