@@ -13,7 +13,7 @@ MEMORY {
 _estack = ORIGIN(RAM) + LENGTH(RAM);
 SECTIONS {
   .isr_vector : { KEEP(*(.isr_vector)) } > FLASH
-  .text : { *(.text*) *(.rodata*) . = ALIGN(4); } > FLASH
+  .text : { *(.text*) *(.rodata*) *(.ARM.exidx*) . = ALIGN(4); } > FLASH   /* exidx here: nothing may follow the padding */
   _sidata = LOADADDR(.data);
   .data : { _sdata = .; *(.data*) . = ALIGN(4); _edata = .; } > RAM AT > FLASH
   .sizepad : { KEEP(*(.sizepad)) } > FLASH        /* size test only: padding at the very end */

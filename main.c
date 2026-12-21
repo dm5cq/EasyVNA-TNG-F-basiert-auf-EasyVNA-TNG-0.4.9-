@@ -32,32 +32,77 @@ void fault_show(void) { stop("FIRMWARE FAULT", "REV.C TEST BUILD " S_DASH " PLEA
 #endif
 
 #ifdef SIZETEST_KB
-/* EasyVNA-TNG-F size test (tools/sizetest.sh): finds out how large an update.bin the stock
-   bootloader of the NanoVNA-F really writes. The image is padded to SIZETEST_KB at its very end
-   (after code and data, see board/link_f1_sizetest.ld) and a checksum of everything before it is
-   appended as the last 4 bytes. If the bootloader cut the file, the end is missing and the sum is
-   wrong; the code itself sits at the start and still runs. Nothing is written to flash. */
+/* EasyVNA-TNG-F size test 2 (tools/sizetest.sh): finds out how much of an update.bin the stock
+   bootloader of the NanoVNA-F really writes, and whether it changes anything in it.
+   Layout of the file: code and data, then the padding (board/link_f1_sizetest.ld). The first
+   padding word holds a checksum of the code part; every other padding word is its own address
+   XOR 0xC0FFEE11. The screen shows where the first wrong word is and what it holds
+   (FFFFFFFF = never written, i.e. cut off; anything else = changed by the bootloader).
+   Nothing is written to flash. */
 extern const uint32_t _image_end[];
-const uint8_t sizetest_pad[SIZETEST_PAD] __attribute__((used, section(".sizepad"))) = {1};
-static void sizetest(void) {
-  const uint32_t *p = (const uint32_t *)0x08010000;
-  uint32_t s = 0x5A5A5A5Au;
-  for (; p < _image_end; p++) s = (s << 5 | s >> 27) ^ *p;
-  uint32_t want = *_image_end;
-#define SIZETEST_S2(x) #x
-#define SIZETEST_S(x) SIZETEST_S2(x)
-  const char *b = "SIZE TEST " SIZETEST_S(SIZETEST_KB) " KB";
+const uint32_t sizetest_pad[SIZETEST_PAD / 4] __attribute__((used, aligned(4), section(".sizepad"))) = {1};
+static char *st_dec(char *q, uint32_t v) {
+  char t[12]; int n = 0;
+  do { t[n++] = (char)('0' + v % 10); v /= 10; } while (v);
+  while (n) *q++ = t[--n];
+  *q = 0; return q;
+}
+static char *st_str(char *q, const char *s) { while (*s) *q++ = *s++; *q = 0; return q; }
+static char *st_kb(char *q, uint32_t addr) {          /* offset from the app start in KB, one decimal */
+  uint32_t o = addr - 0x08010000u;
+  q = st_dec(q, o / 1024); *q++ = '.'; q = st_dec(q, (o % 1024) * 10 / 1024);
+  return st_str(q, " KB");
+}
+static char *st_hex(char *q, uint32_t v) {
+  for (int i = 7; i >= 0; i--) *q++ = "0123456789ABCDEF"[(v >> (4 * i)) & 15];
+  *q = 0; return q;
+}
+static void st_line(int y, uint16_t c, const char *s) { gfx_text(LCD_W / 2, y, &f_23, 1, c, 0, AL_CENTER, s); }
+__attribute__((noinline, used)) void sizetest(void);
+void sizetest(void) {
+  const uint16_t W = RGB(255, 255, 255), G = RGB(0x33, 0xD1, 0x7A), R = RGB(0xF2, 0x38, 0x2F), Y = RGB(0xFF, 0xC4, 0x14);
+  char b[48], *q;
   fill(0, 0, LCD_W, LCD_H, RGB(0, 0, 0));
-  gfx_text(LCD_W / 2, 200, &f_34, 2, RGB(0xFF, 0xB4, 0x63), 0, AL_CENTER, b);
-  if (s == want) {
-    gfx_text(LCD_W / 2, 300, &f_huge, 0, RGB(0x33, 0xD1, 0x7A), 0, AL_CENTER, "OK");
-    gfx_text(LCD_W / 2, 460, &f_23, 1, RGB(255, 255, 255), 0, AL_CENTER, "THE WHOLE FILE ARRIVED");
-  } else {
-    gfx_text(LCD_W / 2, 330, &f_44, 3, RGB(0xF2, 0x38, 0x2F), 0, AL_CENTER, "CUT OFF");
-    gfx_text(LCD_W / 2, 460, &f_23, 1, RGB(255, 255, 255), 0, AL_CENTER, "THE END OF THE FILE IS MISSING");
+  q = st_str(b, "SIZE TEST 2 " S_DOT " FILE "); q = st_dec(q, SIZETEST_KB); st_str(q, " KB");
+  gfx_text(LCD_W / 2, 90, &f_27, 2, Y, 0, AL_CENTER, b);
+  /* the code part */
+  uint32_t s = 0x5A5A5A5Au;
+  for (const uint32_t *p = (const uint32_t *)0x08010000; p < sizetest_pad; p++) s = (s << 5 | s >> 27) ^ *(const volatile uint32_t *)p;
+  uint32_t want0 = *(const volatile uint32_t *)sizetest_pad;   /* read the flash, not the initialiser */
+  st_line(160, s == want0 ? G : R, s == want0 ? "CODE PART: OK" : "CODE PART: CHANGED");
+  /* the padding */
+  const uint32_t *first = 0, *last = 0;
+  uint32_t bad = 0, ff = 0, firstval = 0;
+  for (const uint32_t *p = sizetest_pad + 1; p < _image_end; p++) {
+    uint32_t want = (uint32_t)p ^ 0xC0FFEE11u;
+    uint32_t v = *(const volatile uint32_t *)p;
+    if (v != want) {
+      if (!first) { first = p; firstval = v; }
+      last = p; bad++;
+      if (v == 0xFFFFFFFFu) ff++;
+    }
   }
-  gfx_text(LCD_W / 2, 560, &f_20, 1, RGB(0x4D, 0x8B, 0xFF), 0, AL_CENTER, "NOTHING WAS SAVED. NOW COPY");
-  gfx_text(LCD_W / 2, 588, &f_20, 1, RGB(0x4D, 0x8B, 0xFF), 0, AL_CENTER, "THE NORMAL UPDATE.BIN AGAIN.");
+  q = st_str(b, "PADDING FROM "); st_kb(q, (uint32_t)sizetest_pad);
+  st_line(200, W, b);
+  q = st_str(b, "FILE ENDS AT "); st_kb(q, (uint32_t)_image_end);
+  st_line(232, W, b);
+  if (!bad) {
+    gfx_text(LCD_W / 2, 300, &f_huge, 0, G, 0, AL_CENTER, "OK");
+    st_line(440, W, "THE WHOLE FILE ARRIVED UNCHANGED");
+  } else {
+    q = st_str(b, "FIRST WRONG AT "); st_kb(q, (uint32_t)first);
+    st_line(300, R, b);
+    q = st_str(b, "VALUE THERE "); st_hex(q, firstval);
+    st_line(336, R, b);
+    q = st_str(b, "LAST WRONG AT "); st_kb(q, (uint32_t)last);
+    st_line(372, R, b);
+    q = st_str(b, "WRONG WORDS "); q = st_dec(q, bad); q = st_str(q, " " S_DOT " OF THEM FFFFFFFF "); st_dec(q, ff);
+    st_line(408, R, b);
+    st_line(460, W, ff == bad && last == _image_end - 1 ? "LOOKS CUT OFF (END NEVER WRITTEN)" : "SOMETHING WAS CHANGED, NOT JUST CUT");
+  }
+  st_line(560, RGB(0x4D, 0x8B, 0xFF), "PLEASE TAKE A PHOTO OF THIS SCREEN.");
+  st_line(596, RGB(0x4D, 0x8B, 0xFF), "NOTHING WAS SAVED. THEN COPY THE");
+  st_line(628, RGB(0x4D, 0x8B, 0xFF), "NORMAL UPDATE.BIN AGAIN.");
   for (;;) delay_ms(100);
 }
 #endif
