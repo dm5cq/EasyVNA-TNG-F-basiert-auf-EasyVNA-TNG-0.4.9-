@@ -187,7 +187,10 @@ static int8_t cur_in = 3;
 static int8_t cur_extra = -1;
 #define IN_SETTLE 240u            /* 5 ms after switching the input: the maker's sweep waits 5 blocks */
 static void apply_gain(int extra_db) {
-  static const uint8_t lg[4] = {0, 40, 48, 68}, rg[4] = {10, 47, 55, 75};
+  /* EasyVNA-TNG-F r3: a fifth step above 4 x BASE_MAX (23 cm). Measured on HW 2.2 (DM5CQ, RF CHECK):
+     at 1296 MHz the reference was 8,868 and an open port 326 of 65,535 with the 810 MHz gains, so
+     both channels get 10 dB more there (ratio unchanged, so calibrations stay valid). */
+  static const uint8_t lg[5] = {0, 40, 48, 68, 88}, rg[5] = {10, 47, 55, 75, 95};
   int b = gain_band < 0 ? 0 : gain_band;
   int r = rg[b] + 2 * extra_db;   /* the codec counts in 0.5 dB */
   if (r > 95) r = 95;
@@ -232,7 +235,7 @@ void rf_set_freq(uint32_t f) {
   if (f < 50000u) f = 50000u;
   if (f > 1350000000u) f = 1350000000u;
   if (f == cur_freq) return;
-  int band = f > BASE_MAX * 3u ? 3 : f > BASE_MAX * 2u ? 2 : f > BASE_MAX ? 1 : 0;
+  int band = f > BASE_MAX * 4u ? 4 : f > BASE_MAX * 3u ? 3 : f > BASE_MAX * 2u ? 2 : f > BASE_MAX ? 1 : 0;
   si5351_set_frequency_with_offset_expand((int)f, IF_HZ,
       f <= BASE_MAX ? SI5351_CLK_DRIVE_STRENGTH_2MA : SI5351_CLK_DRIVE_STRENGTH_8MA);
   if (band != gain_band) {

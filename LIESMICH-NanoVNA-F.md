@@ -3,12 +3,14 @@
 Dies ist ein Zweig von **EasyVNA-TNG** (OE4JHW) für den **Original-NanoVNA-F** von BH5HNU / Deepelec
 (4,3"-Gerät, STM32F103VE, Si5351 + TLV320AIC3204). Geschrieben für **Hardware 2.2**.
 
-> **Status: Release r2. Läuft auf HW 2.2 (DM5CQ). TNX OE4JHW für EasyVNA-TNG!**
+> **Status: Release r3. Läuft auf HW 2.2 (DM5CQ). TNX OE4JHW für EasyVNA-TNG!**
 > Der Bootloader wird **nie** verändert: Du kommst immer zur Original-Firmware zurück.
 
 ## Datei
 
-`firmware/EasyVNA-TNG-F-0.4.9-r2.bin` (146 KB)
+`firmware/EasyVNA-TNG-F-0.4.9-r3.bin` (146 KB)
+
+**r3:** über 1080 MHz (23 cm) 10 dB mehr Verstärkung im Empfänger.
 
 **r2:** Helligkeit (10–100 %), Display dimmen nach 1–10 Minuten, RF CHECK bis 1296 MHz, großes „OK“ im Antennenrechner repariert.
 

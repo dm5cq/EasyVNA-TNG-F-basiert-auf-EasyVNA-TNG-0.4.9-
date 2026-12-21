@@ -16,13 +16,13 @@ Die Oberfläche ist EasyVNA-TNG, die Hardware-Schicht kommt aus DipStick und der
 
 ## Status
 
-- **Release r2** – r1 läuft auf HW 2.2 (DM5CQ, 21.12.2026); r2 baut darauf auf.
+- **Release r3** – läuft auf HW 2.2 (DM5CQ, 21.12.2026).
 - Bitte nach dem Aufspielen kalibrieren und eine bekannte Antenne mit der Original-Firmware vergleichen.
 - Fehler bitte als Issue melden.
 
 ## Firmware
 
-[`firmware/EasyVNA-TNG-F-0.4.9-r2.bin`](firmware/EasyVNA-TNG-F-0.4.9-r2.bin) – 146 KB
+[`firmware/EasyVNA-TNG-F-0.4.9-r3.bin`](firmware/EasyVNA-TNG-F-0.4.9-r3.bin) – 146 KB
 
 **Aufspielen:** Datei in `update.bin` umbenennen → Gerät aus → mittlere Taste halten und einschalten →
 `update.bin` auf das Laufwerk kopieren → auswerfen → aus- und einschalten.
@@ -34,6 +34,26 @@ Die Oberfläche ist EasyVNA-TNG, die Hardware-Schicht kommt aus DipStick und der
 > 140, 150, 155, 160 KB angenommen – 165, 170, 176 KB abgelehnt. `make f1` bricht ab, wenn das Image zu groß wird.
 
 Alle Details, Unterschiede zum NanoVNA-F V2 und eine Prüf-Liste: [LIESMICH-NanoVNA-F.md](LIESMICH-NanoVNA-F.md)
+
+## Neu in r3
+
+- **23 cm:** über 1080 MHz 10 dB mehr Empfänger-Verstärkung auf beiden Kanälen.
+  RF CHECK auf HW 2.2 (DM5CQ) zeigte bei 1296 MHz nur 8.868 im Bezugskanal und 326 bei offenem Port
+  (von 65.535). Das Verhältnis bleibt gleich, die Messung wird ruhiger.
+
+### RF CHECK auf HW 2.2 (r2, DM5CQ)
+
+| MHz | REF | PORT 50 Ω | PORT offen |
+|---|---|---|---|
+| 3,6 | 48.291 | 10 | 7.272 |
+| 14,2 | 47.927 | 16 | 7.216 |
+| 50 | 46.488 | 56 | 6.966 |
+| 145 | 36.826 | 203 | 5.379 |
+| 435 | 36.341 | 71 | 4.253 |
+| 1296 | 9.331 | 88 | 326 |
+
+Bis 435 MHz trennt die Brücke offen/50 Ω um 30–57 dB. Bei 1296 MHz sind es nur ~11 dB: 23 cm geht,
+aber nur mit frischer Kalibrierung und ohne das Kabel danach zu bewegen.
 
 ## Neu in r2
 
