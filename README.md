@@ -41,16 +41,19 @@ Alle Details, Unterschiede zum NanoVNA-F V2 und eine Prüf-Liste: [LIESMICH-Nano
   RF CHECK auf HW 2.2 (DM5CQ) zeigte bei 1296 MHz nur 8.868 im Bezugskanal und 326 bei offenem Port
   (von 65.535). Das Verhältnis bleibt gleich, die Messung wird ruhiger.
 
-### RF CHECK auf HW 2.2 (r2, DM5CQ)
+### RF CHECK auf HW 2.2 (DM5CQ)
 
-| MHz | REF | PORT 50 Ω | PORT offen |
-|---|---|---|---|
-| 3,6 | 48.291 | 10 | 7.272 |
-| 14,2 | 47.927 | 16 | 7.216 |
-| 50 | 46.488 | 56 | 6.966 |
-| 145 | 36.826 | 203 | 5.379 |
-| 435 | 36.341 | 71 | 4.253 |
-| 1296 | 9.331 | 88 | 326 |
+| MHz | REF r2 | PORT 50 Ω r2 | PORT offen r2 | REF r3 | PORT offen r3 |
+|---|---|---|---|---|---|
+| 3,6 | 48.291 | 10 | 7.272 | 48.829 | 7.278 |
+| 14,2 | 47.927 | 16 | 7.216 | 48.559 | 7.219 |
+| 50 | 46.488 | 56 | 6.966 | 47.012 | 6.971 |
+| 145 | 36.826 | 203 | 5.379 | 37.102 | 5.384 |
+| 435 | 36.341 | 71 | 4.253 | 36.358 | 4.254 |
+| 1296 | 9.331 | 88 | 326 | **29.930** | **1.066** |
+
+r3 hebt bei 1296 MHz beide Kanäle um 10 dB (REF ×3,2, offen ×3,3), alles darunter bleibt gleich.
+Nichts übersteuert (Grenze 65.535).
 
 Bis 435 MHz trennt die Brücke offen/50 Ω um 30–57 dB. Bei 1296 MHz sind es nur ~11 dB: 23 cm geht,
 aber nur mit frischer Kalibrierung und ohne das Kabel danach zu bewegen.
