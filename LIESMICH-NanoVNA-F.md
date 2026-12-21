@@ -3,12 +3,14 @@
 Dies ist ein Zweig von **EasyVNA-TNG** (OE4JHW) für den **Original-NanoVNA-F** von BH5HNU / Deepelec
 (4,3"-Gerät, STM32F103VE, Si5351 + TLV320AIC3204). Geschrieben für **Hardware 2.2**.
 
-> **Status: Release r3. Läuft auf HW 2.2 (DM5CQ). TNX OE4JHW für EasyVNA-TNG!**
+> **Status: Release r4. Läuft auf HW 2.2 (DM5CQ). TNX OE4JHW für EasyVNA-TNG!**
 > Der Bootloader wird **nie** verändert: Du kommst immer zur Original-Firmware zurück.
 
 ## Datei
 
-`firmware/EasyVNA-TNG-F-0.4.9-r3.bin` (146 KB)
+`firmware/EasyVNA-TNG-F-0.4.9-r4.bin` (155 KB)
+
+**r4:** USB (serielle Schnittstelle für Web-App und PC-Programme) und Lade-Anzeige. Noch nicht auf dem Gerät getestet.
 
 **r3:** über 1080 MHz (23 cm) 10 dB mehr Verstärkung im Empfänger.
 
@@ -48,7 +50,8 @@ Firmware gestartet. Ab test2 ist das Image kleiner als DipStick (150,5 KB), das 
 | S21 (Port 2) | über den Codec-Eingang IN1 – so misst auch die Original-Firmware |
 | Piepser | PA10 (wie Original), Ruhepegel LOW |
 | Akku-Anzeige | HW 2.2: halbe Zellspannung an PC0 (HW 3.x wird automatisch erkannt) |
-| USB | **noch nicht** dabei (Web-App/PC-Programme gehen nicht) |
+| USB | ab r4: serielle Schnittstelle (CDC), USB-Takt 49,152 MHz wie die Original-Firmware |
+| Laden | „CHARGING“ / „FULL“ unten rechts, erkannt am Spannungssprung (kein Lade-Signal zum Prozessor) |
 | Helligkeit | 10 / 25 / 50 / 75 / 100 % (Standard 75 %), Dimmen nach 1–10 min (Standard 5 min) |
 | Farbthemen | LCARS COLOR, LCARS BRIGHT, AMBER NIGHT, HIGH CONTRAST, WHITE / BLACK |
 | Gutes SWR | unter 2 in Grün |
@@ -66,7 +69,7 @@ Firmware gestartet. Ab test2 ist das Image kleiner als DipStick (150,5 KB), das 
 ## Was geprüft wurde (ohne Gerät)
 
 - Baut ohne Warnung mit `arm-none-eabi-gcc` (`make f1`).
-- Programm 146 KB, unter der gemessenen Bootloader-Grenze von 160 KB; Startadresse und Vektortabelle stimmen.
+- Programm 155 KB, unter der gemessenen Bootloader-Grenze von 160 KB; Startadresse und Vektortabelle stimmen.
 - RAM: 44,9 KB belegt, über 6 KB bleiben für den Stack.
 - Alle 71 Bildschirme im PC-Simulator (`make sim-f1`) gezeichnet.
 - Die Builds für den NanoVNA-F V2 (Rev.D, Rev.C) bauen weiter unverändert.

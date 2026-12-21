@@ -9,7 +9,7 @@
  * VID/PID 0483:5740 like every NanoVNA, so PC programs find it.
  * NOT YET TRIED ON A REAL UNIT. GPL v3 or later.
  */
-#ifdef DT_FV2_REVC
+#if defined(DT_FV2_REVC) && !defined(DT_F1)
 /* Rev.C runs at 84 MHz (the clock plan of the Rev.C hardware notes); its USB needs 48 MHz, which no
    divider gives from 84 MHz. This test build has no USB: the device works on its own. */
 #include "usb.h"
@@ -276,12 +276,23 @@ void usb_poll(void) {
 }
 
 void usb_init(void) {
+#ifdef DT_F1
+  /* EasyVNA-TNG-F: the original NanoVNA-F (STM32F103). USB clock = PLL / 1.5 = 73.728 / 1.5 =
+     49.152 MHz, exactly as the stock firmware runs it (USBPRE = 0); the D+ pull-up is switched by
+     PC10 (stock MY_USBDP_IO_Init: PC10 high). Same USB registers as the Artery part. */
+  RCC_CFGR &= ~(1u << 22);
+  RCC_APB1ENR |= 1u << 23;
+  RCC_APB1RSTR |= 1u << 23;
+  RCC_APB1RSTR &= ~(1u << 23);
+  PIN_LO(GPIOC, 10); pin_mode(GPIOC, 10, PM_OUT2);   /* pull-up off: the host forgets any earlier link */
+#else
   /* USB clock = 168 MHz / 3.5 = 48 MHz (Artery divider code 4: bit 27 set, bits 22-23 clear) */
   RCC_CFGR = (RCC_CFGR & ~((3u << 22) | (1u << 27))) | (1u << 27);
   RCC_APB1ENR |= 1u << 23;
   RCC_APB1RSTR |= 1u << 23;
   RCC_APB1RSTR &= ~(1u << 23);
   USB_CFG |= 2u;                              /* pull-up off: the host sees the bootloader's drive go away */
+#endif
   CNTR = 0x3;                                 /* power down + reset */
   delay_ms(60);
   CNTR = 0x1;                                 /* out of power down, still in reset */
@@ -289,7 +300,11 @@ void usb_init(void) {
   CNTR = 0;
   ISTR = 0;
   reset_endpoints();
+#ifdef DT_F1
+  PIN_HI(GPIOC, 10);                          /* pull-up on: the host enumerates us */
+#else
   USB_CFG &= ~2u;                             /* pull-up on: the host enumerates us */
+#endif
 }
 
 int usb_read(uint8_t *buf, int max) {

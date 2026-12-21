@@ -16,13 +16,13 @@ Die Oberfläche ist EasyVNA-TNG, die Hardware-Schicht kommt aus DipStick und der
 
 ## Status
 
-- **Release r3** – läuft auf HW 2.2 (DM5CQ, 21.12.2026).
+- **Release r4** – r3 läuft auf HW 2.2 (DM5CQ, 21.12.2026); **USB und Lade-Anzeige in r4 noch ungetestet.**
 - Bitte nach dem Aufspielen kalibrieren und eine bekannte Antenne mit der Original-Firmware vergleichen.
 - Fehler bitte als Issue melden.
 
 ## Firmware
 
-[`firmware/EasyVNA-TNG-F-0.4.9-r3.bin`](firmware/EasyVNA-TNG-F-0.4.9-r3.bin) – 146 KB
+[`firmware/EasyVNA-TNG-F-0.4.9-r4.bin`](firmware/EasyVNA-TNG-F-0.4.9-r4.bin) – 155 KB
 
 **Aufspielen:** Datei in `update.bin` umbenennen → Gerät aus → mittlere Taste halten und einschalten →
 `update.bin` auf das Laufwerk kopieren → auswerfen → aus- und einschalten.
@@ -34,6 +34,14 @@ Die Oberfläche ist EasyVNA-TNG, die Hardware-Schicht kommt aus DipStick und der
 > 140, 150, 155, 160 KB angenommen – 165, 170, 176 KB abgelehnt. `make f1` bricht ab, wenn das Image zu groß wird.
 
 Alle Details, Unterschiede zum NanoVNA-F V2 und eine Prüf-Liste: [LIESMICH-NanoVNA-F.md](LIESMICH-NanoVNA-F.md)
+
+## Neu in r4
+
+- **USB:** serielle Schnittstelle (CDC) mit der Befehlszeile von EasyVNA-TNG – für die Web-App von OE4JHW
+  und PC-Programme. USB-Takt und D+-Pull-up (PC10) wie in der Original-Firmware.
+- **Lade-Anzeige:** unten rechts „CHARGING“ bzw. „FULL“ mit gestreiftem Akku-Symbol.
+  Der Lade-Chip (IP5306) meldet sich nicht beim Prozessor (Schaltplan Rev. 2), daher erkennt die Firmware
+  das Laden am Spannungssprung des Akkus (≥ 60 mV in 30 s); mit PC-USB-Verbindung immer.
 
 ## Neu in r3
 
@@ -79,7 +87,7 @@ aber nur mit frischer Kalibrierung und ohne das Kabel danach zu bewegen.
 
 - 50 kHz – **1,3 GHz** (13-cm-Band ausgeblendet), bis 101 Messpunkte
 - S21 über den Codec-Eingang IN1 (wie die Original-Firmware)
-- **kein USB** in dieser Version
+- **USB** (seit r4): serielle Schnittstelle wie bei jedem NanoVNA (VID/PID 0483:5740), mit 49,152 MHz USB-Takt wie die Original-Firmware
 - 44-px-Schrift statt 56 px, keine Shell, kleinere sin/cos – damit das Image klein genug ist
 
 ## Bauen

@@ -52,6 +52,10 @@ int  calage_starts(void);
 extern const float alarm_limits[ALARM_LIMITS];
 void prefs_load(void);
 #ifdef DT_F1
+void bat_track(void);          /* EasyVNA-TNG-F r4: call often; works out charging from the voltage */
+int  bat_charging(void);       /* 1 while charging (or on a computer's USB) */
+#endif
+#ifdef DT_F1
 /* EasyVNA-TNG-F r2: screen brightness and dimming after a time without input */
 #define BRIGHT_N 5
 #define DIM_N 5

@@ -237,6 +237,30 @@ int bat_mv(void) {
   return mv;
 }
 
+#ifdef DT_F1
+/* EasyVNA-TNG-F r4: is the battery being charged? The NanoVNA-F's charger (IP5306) drives only its
+   own LEDs and no pin of the processor sees USB power (schematic rev 2), so this goes by the cell
+   voltage: plugging in a charger lifts it by 100 mV or more within seconds, unplugging drops it
+   just as fast, while load changes (screen, sweep) move it by a few tens of mV. A USB link to a
+   computer always means power. Checked every 2 s over the last 30 s. */
+static uint8_t chg;
+void bat_track(void) {
+  static uint32_t next; static int16_t hist[16]; static uint8_t n;
+  uint32_t t = now_ms();
+  if ((int32_t)(t - next) < 0) return;
+  next = t + 2000;
+  int mv = bat_mv();
+  int old = n < 16 ? hist[0] : hist[n & 15];       /* the oldest sample, up to 30 s back */
+  if (n >= 4) {
+    if (mv - old >= 60) chg = 1;
+    else if (old - mv >= 60) chg = 0;
+  }
+  hist[n & 15] = (int16_t)mv;
+  if (n < 255) n++; else n = (uint8_t)(16 + ((n + 1) & 15));   /* keep the ring position when the count wraps */
+}
+int bat_charging(void) { return chg || usb_configured(); }
+#endif
+
 /* ------------------------------------------------------------------ readouts */
 float g_swr(gam_t g) {
   float x = sqrtf(g.re * g.re + g.im * g.im);

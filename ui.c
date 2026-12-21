@@ -163,11 +163,19 @@ static int bat_pct(int mv) {
 /* the footer of the main menu and SETUP: battery symbol, per cent and voltage (on USB: no per cent,
    the voltage reads high while charging) */
 static void status_footer(void) {
-  char b[32], *p = b;
+  char b[40], *p = b;
   int mv = bat_mv(), pc = bat_pct(mv);
+#ifdef DT_F1
+  /* EasyVNA-TNG-F r4: charging shown as text and a striped battery; FULL at 4.15 V and above */
+  bool usb = bat_charging();
+  if (usb_configured()) p = sc(p, "USB " S_DOT " ");
+  if (usb) p = sc(p, mv >= 4150 ? "FULL " S_DOT " " : "CHARGING " S_DOT " ");
+  else { p = fmt_int(p, pc); p = sc(p, " % " S_DOT " "); }
+#else
   bool usb = usb_configured();
   if (usb) p = sc(p, "USB " S_DOT " ");
   else { p = fmt_int(p, pc); p = sc(p, " % " S_DOT " "); }
+#endif
   p = fmt_fix(p, mv / 10, 2); sc(p, " V");
   int role = usb ? C_OR : pc > 50 ? C_LA : pc > 20 ? C_TA : C_RE;
   txt(464, 740, &f_20, 1, TX(role == C_LA ? C_PE : role), AL_RIGHT, b);
@@ -308,9 +316,7 @@ static void tiles_for(int page, tile_t t[4]) {
   char *p = fmt_int(pts, points_list[cfg.points % 3]); sc(p, " PTS");
   sc(thm, theme_name[cfg.theme < THEME_COUNT ? cfg.theme : 0]);
   sc(spl, cfg.splash ? "ON" : "OFF");
-#if defined(DT_F1)
-  sc(usb, "NOT IN THIS BUILD");
-#elif defined(DT_FV2_REVC)
+#if defined(DT_FV2_REVC) && !defined(DT_F1)
   sc(usb, "NOT IN REV.C TEST");
 #else
   sc(usb, usb_configured() ? "CONNECTED" : "NO HOST");
@@ -706,7 +712,7 @@ static void setup_draw(void) {
 #endif
 #if defined(DT_F1)
     txt(100, y, &f_20, 1, TX(C_TA), AL_LEFT, "TNX OE4JHW FOR EASYVNA-TNG!"); y += 30;
-    txt(100, y, &f_20, 1, TX(C_LA), AL_LEFT, "NANOVNA-F PORT R3 BY DM5CQ / OE8KKS"); y += 30;
+    txt(100, y, &f_20, 1, TX(C_LA), AL_LEFT, "NANOVNA-F PORT R4 BY DM5CQ / OE8KKS"); y += 30;
     txt(100, y, &f_20, 1, TX(C_LA), AL_LEFT, "NANOVNA-F (DEEPELEC) " S_DOT " STM32F103 " S_DOT " HW 2.2"); y += 30;
 #elif defined(DT_FV2_REVC)
     txt(100, y, &f_20, 1, TX(C_LA), AL_LEFT, "FIRMWARE BY OE4JHW"); y += 30;
@@ -732,7 +738,7 @@ static void setup_draw(void) {
       txt(100, y, &f_20, 1, TX(C_LA), AL_LEFT, b); y += 30;
     }
 #if defined(DT_F1)
-    txt(100, y, &f_20, 1, TX(C_LA), AL_LEFT, "USB " S_DASH " NOT IN THIS BUILD"); y += 36;
+    txt(100, y, &f_20, 1, TX(C_LA), AL_LEFT, usb_configured() ? "USB CONNECTED" : "USB " S_DASH " NO HOST"); y += 36;
 #elif defined(DT_FV2_REVC)
     txt(100, y, &f_20, 1, TX(C_LA), AL_LEFT, "USB " S_DASH " NOT IN THE REV.C TEST BUILD"); y += 44;
 #else
@@ -2784,7 +2790,13 @@ void ui_task(void) {
     }
     break;
   }
-#ifndef DT_F1                                    /* EasyVNA-TNG-F: no USB in this build, so no shell */
   shell_task();
+#ifdef DT_F1
+  {                                                /* EasyVNA-TNG-F r4: redraw the footer when charging starts or stops */
+    static int8_t shown = -1;
+    bat_track();
+    int c = bat_charging();
+    if (c != shown) { if (shown >= 0 && (scr == S_MAIN || scr == S_SETUP)) need_full = true; shown = (int8_t)c; }
+  }
 #endif
 }
