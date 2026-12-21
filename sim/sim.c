@@ -192,6 +192,10 @@ static int serve;
 void usb_init(void) {}
 void usb_poll(void) { if (serve) fflush(stdout); }
 bool usb_configured(void) { return true; }
+#ifdef DT_F1
+bool usb_host_present(void) { return true; }
+void usb_diag(char *b) { strcpy(b, "RST 1 REQ 23 CFG 1 STALL 2 2221/0003"); }
+#endif
 int usb_read(uint8_t *b, int m) { if (!serve) return 0; int n = (int)read(0, b, (size_t)m); return n > 0 ? n : 0; }
 int usb_write(const void *b, int l) { if (serve) fwrite(b, 1, (size_t)l, stdout); return 1; }
 void usb_puts(const char *s) { usb_write(s, (int)strlen(s)); }

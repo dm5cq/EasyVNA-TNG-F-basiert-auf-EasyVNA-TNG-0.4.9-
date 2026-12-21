@@ -127,6 +127,27 @@ static volatile uint16_t rx_h, rx_t, tx_h, tx_t;
 static bool rx_nak;                          /* EP2 left NAK because the buffer was full */
 
 bool usb_configured(void) { return configured; }
+#ifdef DT_F1
+/* EasyVNA-TNG-F r5: what the host did, for SETUP -> INFO, and whether a host is there at all
+   (start-of-frame every millisecond, even when the PC's driver has not started) */
+static uint16_t n_reset, n_setup, n_cfg, n_stall, last_req, last_val;
+static uint32_t last_sof;
+bool usb_host_present(void) { return last_sof && now_ms() - last_sof < 300; }
+static char *u_dec(char *q, unsigned v) { char t[6]; int n = 0; do { t[n++] = (char)('0' + v % 10); v /= 10; } while (v && n < 5); while (n) *q++ = t[--n]; return q; }
+static char *u_hex(char *q, unsigned v, int d) { while (d--) *q++ = "0123456789ABCDEF"[(v >> (4 * d)) & 15]; return q; }
+static char *u_str(char *q, const char *s) { while (*s) *q++ = *s++; return q; }
+void usb_diag(char *q) {
+  q = u_str(q, "RST "); q = u_dec(q, n_reset);
+  q = u_str(q, " REQ "); q = u_dec(q, n_setup);
+  q = u_str(q, " CFG "); q = u_dec(q, n_cfg);
+  q = u_str(q, " STALL "); q = u_dec(q, n_stall);
+  *q++ = ' '; q = u_hex(q, last_req, 4); *q++ = '/'; q = u_hex(q, last_val, 4);
+  *q = 0;
+}
+#define DIAG(x) x
+#else
+#define DIAG(x)
+#endif
 
 static void ctl_send_next(void) {
   int n = ctl_left > 64 ? 64 : ctl_left;
@@ -142,7 +163,7 @@ static void ctl_send(const uint8_t *d, int len, int wlen) {
   ctl_send_next();
 }
 static void ctl_ack(void) { BT_TXC(0) = 0; ctl_left = 0; ctl_zlp = false; ep_tx_status(0, ST_VALID); }
-static void ctl_stall(void) { ep_tx_status(0, ST_STALL); ep_rx_status(0, ST_STALL); }
+static void ctl_stall(void) { DIAG(n_stall++;) ep_tx_status(0, ST_STALL); ep_rx_status(0, ST_STALL); }
 
 static void reset_endpoints(void) {
   BTABLE = BT_ADDR;
@@ -171,6 +192,7 @@ static void configure_endpoints(void) {
 static void handle_setup(const uint8_t *s) {
   uint8_t rt = s[0], req = s[1];
   uint16_t val = (uint16_t)(s[2] | s[3] << 8), len = (uint16_t)(s[6] | s[7] << 8);
+  DIAG(n_setup++; last_req = (uint16_t)(rt << 8 | req); last_val = val;)
   if ((rt & 0x60) == 0x00) {                 /* standard */
     switch (req) {
     case 6: {                                /* GET_DESCRIPTOR */
@@ -190,7 +212,7 @@ static void handle_setup(const uint8_t *s) {
       ctl_stall(); return;
     }
     case 5: pending_addr = (uint8_t)(val & 0x7F); ctl_ack(); return;          /* SET_ADDRESS, after the status stage */
-    case 9: configure_endpoints(); ctl_ack(); return;                         /* SET_CONFIGURATION */
+    case 9: DIAG(n_cfg++;) configure_endpoints(); ctl_ack(); return;          /* SET_CONFIGURATION */
     case 8: { static const uint8_t one = 1; ctl_send(&one, 1, len); return; } /* GET_CONFIGURATION */
     case 0: { static const uint8_t st[2] = {0, 0}; ctl_send(st, 2, len); return; }   /* GET_STATUS */
     case 1: case 3: case 11: ctl_ack(); return;                               /* CLEAR/SET_FEATURE, SET_INTERFACE */
@@ -251,6 +273,7 @@ void usb_poll(void) {
   uint32_t is = ISTR;
   if (is & 0x0400) {                          /* RESET */
     ISTR = (uint16_t)~0x0400u;
+    DIAG(n_reset++;)
     reset_endpoints();
     return;
   }
@@ -258,7 +281,7 @@ void usb_poll(void) {
   if (is & 0x0800) ISTR = (uint16_t)~0x0800u;   /* SUSP: just note it */
   if (is & 0x2000) ISTR = (uint16_t)~0x2000u;   /* ERR */
   if (is & 0x4000) ISTR = (uint16_t)~0x4000u;   /* PMAOVR */
-  if (is & 0x0200) ISTR = (uint16_t)~0x0200u;   /* SOF */
+  if (is & 0x0200) { ISTR = (uint16_t)~0x0200u; DIAG(last_sof = now_ms(); if (!last_sof) last_sof = 1;) }   /* SOF */
   if (is & 0x0100) ISTR = (uint16_t)~0x0100u;   /* ESOF */
   for (int guard = 0; guard < 8 && (ISTR & 0x8000); guard++) {
     int ep = ISTR & 0x0F;

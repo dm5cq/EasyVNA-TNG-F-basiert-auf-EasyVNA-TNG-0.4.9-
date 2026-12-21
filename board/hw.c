@@ -93,11 +93,17 @@ static void enc_sample(void) {
 void SysTick_Handler(void) { enc_sample(); }         /* its vector is in startup.c; enabled for hardware 3.2 only */
 #endif
 
+#ifdef DT_F1
+void (*hw_poll_hook)(void);           /* EasyVNA-TNG-F r5: keeps USB answering during waits */
+#endif
 void delay_ms(uint32_t ms) {
   while (ms--) {                      /* SysTick wraps once per millisecond; poll its flag */
     SYST_CVR = 0;
     while (!(SYST_CSR & (1u << 16))) {}
     IWDG_KR = 0xAAAA;                 /* feed the watchdog in case the bootloader started it */
+#ifdef DT_F1
+    if (hw_poll_hook) hw_poll_hook();
+#endif
   }
 }
 

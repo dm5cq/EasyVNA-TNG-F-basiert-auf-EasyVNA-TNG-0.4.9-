@@ -3,12 +3,14 @@
 Dies ist ein Zweig von **EasyVNA-TNG** (OE4JHW) für den **Original-NanoVNA-F** von BH5HNU / Deepelec
 (4,3"-Gerät, STM32F103VE, Si5351 + TLV320AIC3204). Geschrieben für **Hardware 2.2**.
 
-> **Status: Release r4. Läuft auf HW 2.2 (DM5CQ). TNX OE4JHW für EasyVNA-TNG!**
+> **Status: Release r5. Läuft auf HW 2.2 (DM5CQ). TNX OE4JHW für EasyVNA-TNG!**
 > Der Bootloader wird **nie** verändert: Du kommst immer zur Original-Firmware zurück.
 
 ## Datei
 
-`firmware/EasyVNA-TNG-F-0.4.9-r4.bin` (155 KB)
+`firmware/EasyVNA-TNG-F-0.4.9-r5.bin` (155 KB)
+
+**r5:** USB antwortet auch während Wartezeiten, USB-Diagnose unter INFO, „CHARGING“ auch am PC.
 
 **r4:** USB (serielle Schnittstelle für Web-App und PC-Programme) und Lade-Anzeige. Noch nicht auf dem Gerät getestet.
 

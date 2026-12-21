@@ -258,7 +258,7 @@ void bat_track(void) {
   hist[n & 15] = (int16_t)mv;
   if (n < 255) n++; else n = (uint8_t)(16 + ((n + 1) & 15));   /* keep the ring position when the count wraps */
 }
-int bat_charging(void) { return chg || usb_configured(); }
+int bat_charging(void) { return chg || usb_configured() || usb_host_present(); }
 #endif
 
 /* ------------------------------------------------------------------ readouts */

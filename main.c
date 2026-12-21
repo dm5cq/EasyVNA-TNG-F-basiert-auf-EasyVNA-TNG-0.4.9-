@@ -135,6 +135,9 @@ int main(void) {
   backlight_set(bright_pct[bright_idx()]);
 #endif
   usb_init();
+#ifdef DT_F1
+  hw_poll_hook = usb_poll;                       /* EasyVNA-TNG-F r5: answer the host during every wait */
+#endif
   input_init();
   if (!cfg.touch_ok) touch_calibrate();
   ui_init();

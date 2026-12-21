@@ -16,13 +16,13 @@ Die Oberfläche ist EasyVNA-TNG, die Hardware-Schicht kommt aus DipStick und der
 
 ## Status
 
-- **Release r4** – r3 läuft auf HW 2.2 (DM5CQ, 21.12.2026); **USB und Lade-Anzeige in r4 noch ungetestet.**
+- **Release r5** – läuft auf HW 2.2 (DM5CQ, 21.12.2026). USB: COM-Port erscheint, Windows meldet noch eine Warnung – r5 bringt Diagnose dazu.
 - Bitte nach dem Aufspielen kalibrieren und eine bekannte Antenne mit der Original-Firmware vergleichen.
 - Fehler bitte als Issue melden.
 
 ## Firmware
 
-[`firmware/EasyVNA-TNG-F-0.4.9-r4.bin`](firmware/EasyVNA-TNG-F-0.4.9-r4.bin) – 155 KB
+[`firmware/EasyVNA-TNG-F-0.4.9-r5.bin`](firmware/EasyVNA-TNG-F-0.4.9-r5.bin) – 155 KB
 
 **Aufspielen:** Datei in `update.bin` umbenennen → Gerät aus → mittlere Taste halten und einschalten →
 `update.bin` auf das Laufwerk kopieren → auswerfen → aus- und einschalten.
@@ -34,6 +34,13 @@ Die Oberfläche ist EasyVNA-TNG, die Hardware-Schicht kommt aus DipStick und der
 > 140, 150, 155, 160 KB angenommen – 165, 170, 176 KB abgelehnt. `make f1` bricht ab, wenn das Image zu groß wird.
 
 Alle Details, Unterschiede zum NanoVNA-F V2 und eine Prüf-Liste: [LIESMICH-NanoVNA-F.md](LIESMICH-NanoVNA-F.md)
+
+## Neu in r5
+
+- **USB antwortet jetzt auch während Wartezeiten** (Startbild, Messung, Verstärkungswechsel): `delay_ms` und die
+  Empfänger-Warteschleife rufen `usb_poll` auf. r4 wurde als COM-Port erkannt, Windows zeigte aber eine Warnung.
+- **USB-Diagnose** unter SETUP → INFO: Resets, Anfragen, SET_CONFIGURATION, STALLs und die letzte Anfrage.
+- **Lade-Anzeige am PC:** „CHARGING“ erscheint, sobald der PC USB-Rahmen schickt – auch wenn der Treiber nicht läuft.
 
 ## Neu in r4
 

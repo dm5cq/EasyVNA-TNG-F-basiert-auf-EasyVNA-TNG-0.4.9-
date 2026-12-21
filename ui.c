@@ -712,7 +712,7 @@ static void setup_draw(void) {
 #endif
 #if defined(DT_F1)
     txt(100, y, &f_20, 1, TX(C_TA), AL_LEFT, "TNX OE4JHW FOR EASYVNA-TNG!"); y += 30;
-    txt(100, y, &f_20, 1, TX(C_LA), AL_LEFT, "NANOVNA-F PORT R4 BY DM5CQ / OE8KKS"); y += 30;
+    txt(100, y, &f_20, 1, TX(C_LA), AL_LEFT, "NANOVNA-F PORT R5 BY DM5CQ / OE8KKS"); y += 30;
     txt(100, y, &f_20, 1, TX(C_LA), AL_LEFT, "NANOVNA-F (DEEPELEC) " S_DOT " STM32F103 " S_DOT " HW 2.2"); y += 30;
 #elif defined(DT_FV2_REVC)
     txt(100, y, &f_20, 1, TX(C_LA), AL_LEFT, "FIRMWARE BY OE4JHW"); y += 30;
@@ -738,7 +738,8 @@ static void setup_draw(void) {
       txt(100, y, &f_20, 1, TX(C_LA), AL_LEFT, b); y += 30;
     }
 #if defined(DT_F1)
-    txt(100, y, &f_20, 1, TX(C_LA), AL_LEFT, usb_configured() ? "USB CONNECTED" : "USB " S_DASH " NO HOST"); y += 36;
+    txt(100, y, &f_20, 1, TX(C_LA), AL_LEFT, usb_configured() ? "USB CONNECTED" : usb_host_present() ? "USB " S_DASH " COMPUTER FOUND, NO DRIVER YET" : "USB " S_DASH " NO HOST"); y += 28;
+    { char ub[56]; usb_diag(ub); txt(100, y, &f_14, 1, TX(C_PE), AL_LEFT, ub); y += 22; }
 #elif defined(DT_FV2_REVC)
     txt(100, y, &f_20, 1, TX(C_LA), AL_LEFT, "USB " S_DASH " NOT IN THE REV.C TEST BUILD"); y += 44;
 #else

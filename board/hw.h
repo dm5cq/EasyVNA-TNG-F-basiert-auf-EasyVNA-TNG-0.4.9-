@@ -79,6 +79,7 @@ void lcd_set_flip(int on);
 void buzzer_tone(uint32_t hz);    /* EasyVNA-TNG: the buzzer on PA10; 0 = silent */
 #ifdef DT_F1
 void backlight_set(int pct);      /* EasyVNA-TNG-F: screen brightness 5..100 % (PA2, timer 2) */
+extern void (*hw_poll_hook)(void); /* EasyVNA-TNG-F r5: called during delay_ms and receiver waits (USB) */
 #endif
 int  lcd_read(int x, int y, int w, int h, uint16_t *px);   /* needs lcd_read_fmt >= 0 */
 int  lcd_read_raw(int x, int y, int w, int h, uint16_t *words, int n);   /* n bus words after the dummy */

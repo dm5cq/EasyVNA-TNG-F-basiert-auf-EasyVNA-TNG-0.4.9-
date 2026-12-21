@@ -89,6 +89,7 @@ static int i2s_wait(uint32_t n) {
   uint32_t t0 = now_ms();
   while (i2s_avail() < n) {
     if (now_ms() - t0 > 60) { dead = 1; return 0; }
+    if (hw_poll_hook) hw_poll_hook();             /* EasyVNA-TNG-F r5: USB keeps answering while we wait */
   }
   return 1;
 }
