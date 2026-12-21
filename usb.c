@@ -108,7 +108,11 @@ static const uint8_t cfg_desc[67] = {
   7, 5, 0x02, 0x02, 64, 0, 0,                 /* EP2 OUT bulk */
   7, 5, 0x81, 0x02, 64, 0, 0,                 /* EP1 IN bulk */
 };
+#ifdef DT_F1
+static const char *const strings[] = {"EasyVNA", "EasyVNA-TNG-F NanoVNA-F", "TNG0001"};   /* EasyVNA-TNG-F; serial kept so the COM port number stays */
+#else
 static const char *const strings[] = {"EasyVNA", "EasyVNA-TNG NanoVNA-F V2", "TNG0001"};
+#endif
 static uint8_t str_buf[64];
 
 /* ------------------------------------------------------------------ state */

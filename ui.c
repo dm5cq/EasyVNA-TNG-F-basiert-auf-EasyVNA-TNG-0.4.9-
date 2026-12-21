@@ -148,7 +148,11 @@ static void frame(const char *title, const char *sub, const side_t *side, int ac
 static void frame_corners(void) {
   txt_on(80, 9, &f_18b, 1, ON(), A(frame_role), AL_LEFT, "DISPLAY");
   txt_on(84, 778, &f_18b, 1, ON(), A(C_LA), AL_LEFT, "THEME");
+#ifdef DT_F1
+  txt_on(256, 778, &f_18b, 1, ON(), A(C_LA), AL_LEFT, "F " F1_VERSION);
+#else
   txt_on(256, 778, &f_18b, 1, ON(), A(C_LA), AL_LEFT, TNG_VERSION_SHORT);
+#endif
   hit(0, 0, 76, 104, H_DISPLAY); hit(76, 0, 94, 30, H_DISPLAY);
   hit(0, 550, 76, 250, H_THEME); hit(76, 770, 100, 30, H_THEME);
 }
@@ -281,7 +285,11 @@ static void splash_draw(void) {
   txt_on(281, 778, &f_18b, 2, ON(), A(C_LA), AL_CENTER, "BY OE4JHW");
   seal(282, 286);
   txt(282, 548, &f_56, 6, TX(C_OR), AL_CENTER, "EASYVNA");
+#ifdef DT_F1
+  txt(282, 608, &f_20, 3, TX(C_LA), AL_CENTER, "TNG-F " F1_VERSION " " S_DOT " TNG " TNG_VERSION);
+#else
   txt(282, 608, &f_20, 3, TX(C_LA), AL_CENTER, "TNG " TNG_VERSION_SHORT);
+#endif
   char b[40], n[24];
   char *p = sc(b, "STARTING " S_STAR " "); sc(p, fav_name(n));
   if (!cfg.fav) sc(b, "STARTING MAIN MENU");
@@ -706,13 +714,13 @@ static void setup_draw(void) {
     txt(100, 80, &f_27, 3, TX(C_PE), AL_LEFT, "INFO");
     int y = 124;
 #ifdef DT_F1
-    txt(100, y, &f_34, 2, TX(C_OR), AL_LEFT, "EASYVNA-TNG-F " TNG_VERSION); y += 50;
+    txt(100, y, &f_34, 2, TX(C_OR), AL_LEFT, "EASYVNA-TNG-F " F1_VERSION); y += 50;
 #else
     txt(100, y, &f_34, 3, TX(C_OR), AL_LEFT, "EASYVNA-TNG " TNG_VERSION); y += 50;
 #endif
 #if defined(DT_F1)
     txt(100, y, &f_20, 1, TX(C_TA), AL_LEFT, "TNX OE4JHW FOR EASYVNA-TNG!"); y += 30;
-    txt(100, y, &f_20, 1, TX(C_LA), AL_LEFT, "NANOVNA-F PORT R6 BY DM5CQ / OE8KKS"); y += 30;
+    txt(100, y, &f_20, 1, TX(C_LA), AL_LEFT, "BASED ON EASYVNA-TNG " TNG_VERSION " " S_DOT " PORT DM5CQ"); y += 30;
     txt(100, y, &f_20, 1, TX(C_LA), AL_LEFT, "NANOVNA-F (DEEPELEC) " S_DOT " STM32F103 " S_DOT " HW 2.2"); y += 30;
 #elif defined(DT_FV2_REVC)
     txt(100, y, &f_20, 1, TX(C_LA), AL_LEFT, "FIRMWARE BY OE4JHW"); y += 30;

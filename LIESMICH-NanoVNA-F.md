@@ -1,32 +1,16 @@
-# EasyVNA-TNG-F – für den Original-NanoVNA-F (Deepelec, HW 2.2)
+# EasyVNA-TNG-F 1.0 – für den Original-NanoVNA-F (Deepelec, HW 2.2)
 
 Dies ist ein Zweig von **EasyVNA-TNG** (OE4JHW) für den **Original-NanoVNA-F** von BH5HNU / Deepelec
 (4,3"-Gerät, STM32F103VE, Si5351 + TLV320AIC3204). Geschrieben für **Hardware 2.2**.
 
-> **Status: Release r6. Läuft auf HW 2.2 (DM5CQ). TNX OE4JHW für EasyVNA-TNG!**
+> **Status: Release 1.0 (basiert auf EasyVNA-TNG 0.4.9). Geprüft auf HW 2.2 (DM5CQ). TNX OE4JHW für EasyVNA-TNG!**
 > Der Bootloader wird **nie** verändert: Du kommst immer zur Original-Firmware zurück.
 
 ## Datei
 
-`firmware/EasyVNA-TNG-F-0.4.9-r6.bin` (156 KB)
+`firmware/EasyVNA-TNG-F-1.0.bin` (156 KB) – alle Änderungen: [CHANGELOG.md](CHANGELOG.md)
 
-**r6:** USB antwortet aus dem USB-Interrupt (r5: Windows setzte das Gerät bei der Anmeldung immer wieder zurück).
-
-**r5:** USB antwortet auch während Wartezeiten, USB-Diagnose unter INFO, „CHARGING“ auch am PC.
-
-**r4:** USB (serielle Schnittstelle für Web-App und PC-Programme) und Lade-Anzeige. Noch nicht auf dem Gerät getestet.
-
-**r3:** über 1080 MHz (23 cm) 10 dB mehr Verstärkung im Empfänger.
-
-**r2:** Helligkeit (10–100 %), Display dimmen nach 1–10 Minuten, RF CHECK bis 1296 MHz, großes „OK“ im Antennenrechner repariert.
-
-**r1:** drei neue Farbthemen (LCARS BRIGHT, AMBER NIGHT, HIGH CONTRAST) statt Schwarz/Weiß, SWR unter 2 in Grün, keine Test-Kennzeichnung mehr.
-
-**Zur Größe:** test1 war 177 KB groß. Der Bootloader des NanoVNA-F hat sie nicht angenommen und die alte
-Firmware gestartet. Ab test2 ist das Image kleiner als DipStick (150,5 KB), das auf dem NanoVNA-F schon läuft:
-- die 56-px-Schrift fehlt, an ihrer Stelle steht die 44-px-Schrift (Startbild, SINGLE-Frequenz, Kalibrier-Schritt)
-- die Befehlszeile (Shell) ist weg – ohne USB wurde sie nicht gebraucht
-- kleinere sin/cos-Funktionen (`board/fastmath_f1.c`, Fehler unter 0,000004)
+Der Bootloader nimmt höchstens **160 KB** an; größere Dateien lehnt er ab und startet die alte Firmware weiter.
 
 ## Vor dem ersten Versuch
 
@@ -54,7 +38,7 @@ Firmware gestartet. Ab test2 ist das Image kleiner als DipStick (150,5 KB), das 
 | S21 (Port 2) | über den Codec-Eingang IN1 – so misst auch die Original-Firmware |
 | Piepser | PA10 (wie Original), Ruhepegel LOW |
 | Akku-Anzeige | HW 2.2: halbe Zellspannung an PC0 (HW 3.x wird automatisch erkannt) |
-| USB | ab r4: serielle Schnittstelle (CDC), USB-Takt 49,152 MHz wie die Original-Firmware |
+| USB | serielle Schnittstelle (CDC), USB-Takt 49,152 MHz wie die Original-Firmware, aus dem USB-Interrupt |
 | Laden | „CHARGING“ / „FULL“ unten rechts, erkannt am Spannungssprung (kein Lade-Signal zum Prozessor) |
 | Helligkeit | 10 / 25 / 50 / 75 / 100 % (Standard 75 %), Dimmen nach 1–10 min (Standard 5 min) |
 | Farbthemen | LCARS COLOR, LCARS BRIGHT, AMBER NIGHT, HIGH CONTRAST, WHITE / BLACK |
@@ -73,7 +57,7 @@ Firmware gestartet. Ab test2 ist das Image kleiner als DipStick (150,5 KB), das 
 ## Was geprüft wurde (ohne Gerät)
 
 - Baut ohne Warnung mit `arm-none-eabi-gcc` (`make f1`).
-- Programm 155 KB, unter der gemessenen Bootloader-Grenze von 160 KB; Startadresse und Vektortabelle stimmen.
+- Programm 156 KB, unter der gemessenen Bootloader-Grenze von 160 KB; Startadresse und Vektortabelle stimmen.
 - RAM: 44,9 KB belegt, über 6 KB bleiben für den Stack.
 - Alle 71 Bildschirme im PC-Simulator (`make sim-f1`) gezeichnet.
 - Die Builds für den NanoVNA-F V2 (Rev.D, Rev.C) bauen weiter unverändert.
@@ -81,7 +65,7 @@ Firmware gestartet. Ab test2 ist das Image kleiner als DipStick (150,5 KB), das 
 ## Bauen
 
 ```
-make f1        # build/EasyVNA-TNG-F-0.4.9.bin (höchstens 160 KB, sonst bricht make ab)
+make f1        # build/EasyVNA-TNG-F-1.0.bin (höchstens 160 KB, sonst bricht make ab)
 make sim-f1    # Simulator mit 1,3-GHz-Grenze: build/sim_f1 <ordner>
 ```
 
