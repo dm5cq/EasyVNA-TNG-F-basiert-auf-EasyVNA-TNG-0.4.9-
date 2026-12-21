@@ -45,9 +45,14 @@ f1: $(OUTF).bin
 $(OUTF).elf: $(SRCSF) $(HDRSF) board/link_f1.ld
 	@mkdir -p build
 	$(CC) $(CFLAGSF) -T board/link_f1.ld -nostartfiles -Wl,--gc-sections -specs=nano.specs -specs=nosys.specs -o $@ $(SRCSF) -lm
+# the stock NanoVNA-F bootloader takes an update.bin of at most 160 KB (163840 bytes); a larger
+# file is refused and the old firmware keeps running (measured with tools/sizetest.sh, DM5CQ HW 2.2)
+F1_MAX  = 163840
 $(OUTF).bin: $(OUTF).elf
 	$(OBJCOPY) -O binary $< $@
 	$(SIZE) $<
+	@n=$$(stat -c %s $@); echo "update.bin: $$n of $(F1_MAX) bytes"; \
+	  if [ $$n -gt $(F1_MAX) ]; then echo "TOO LARGE for the NanoVNA-F bootloader"; rm -f $@; exit 1; fi
 fonts:
 	python3 tools/mkfonts.py
 sim: build/sim

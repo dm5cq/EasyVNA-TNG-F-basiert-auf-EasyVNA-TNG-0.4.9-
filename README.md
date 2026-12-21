@@ -29,9 +29,9 @@ Die Oberfläche ist EasyVNA-TNG, die Hardware-Schicht kommt aus DipStick und der
 **Zurück:** dasselbe mit der Original-`update.bin` von
 [flyoob/NanoVNA-F Releases](https://github.com/flyoob/NanoVNA-F/releases). Der Bootloader wird nie verändert.
 
-> Wichtig: Der Bootloader des NanoVNA-F nimmt keine zu großen Dateien an. Eine erste Version mit 177 KB
-> startete nicht (er startete die alte Firmware). Das Image muss unter **150 KB** bleiben
-> (Original 0.1.5: 142,5 KB, DipStick: 150,5 KB).
+> Wichtig: Der Bootloader des NanoVNA-F nimmt höchstens **160 KB** (163.840 Byte) an. Eine größere
+> Datei lehnt er ab und startet die alte Firmware weiter. Gemessen mit `tools/sizetest.sh` auf HW 2.2:
+> 140, 150, 155, 160 KB angenommen – 165, 170, 176 KB abgelehnt. `make f1` bricht ab, wenn das Image zu groß wird.
 
 Alle Details, Unterschiede zum NanoVNA-F V2 und eine Prüf-Liste: [LIESMICH-NanoVNA-F.md](LIESMICH-NanoVNA-F.md)
 

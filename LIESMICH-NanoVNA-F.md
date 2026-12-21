@@ -62,7 +62,7 @@ Firmware gestartet. Ab test2 ist das Image kleiner als DipStick (150,5 KB), das 
 ## Was geprüft wurde (ohne Gerät)
 
 - Baut ohne Warnung mit `arm-none-eabi-gcc` (`make f1`).
-- Programm 145 KB, kleiner als die Original-Firmware-Grenze (160 KB) und kleiner als DipStick (150,5 KB); Startadresse und Vektortabelle stimmen.
+- Programm 145 KB, unter der gemessenen Bootloader-Grenze von 160 KB; Startadresse und Vektortabelle stimmen.
 - RAM: 44,9 KB belegt, über 6 KB bleiben für den Stack.
 - Alle 71 Bildschirme im PC-Simulator (`make sim-f1`) gezeichnet.
 - Die Builds für den NanoVNA-F V2 (Rev.D, Rev.C) bauen weiter unverändert.
@@ -70,7 +70,7 @@ Firmware gestartet. Ab test2 ist das Image kleiner als DipStick (150,5 KB), das 
 ## Bauen
 
 ```
-make f1        # build/EasyVNA-TNG-F-0.4.9.bin (muss unter 150 KB bleiben)
+make f1        # build/EasyVNA-TNG-F-0.4.9.bin (höchstens 160 KB, sonst bricht make ab)
 make sim-f1    # Simulator mit 1,3-GHz-Grenze: build/sim_f1 <ordner>
 ```
 
