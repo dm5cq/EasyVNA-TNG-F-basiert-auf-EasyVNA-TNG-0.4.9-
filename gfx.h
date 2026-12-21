@@ -26,9 +26,15 @@ typedef struct {
   uint16_t txt_dim;          /* text on a C_DIM pill */
   uint8_t  outline;          /* 1: pills and dim fills are drawn as outlines (black/white themes) */
   uint16_t line;             /* outline / ring colour */
+  uint16_t good;             /* EasyVNA-TNG-F: text colour of a good SWR (below 2) */
 } theme_t;
 
+#ifdef DT_F1
+/* EasyVNA-TNG-F: three easier-to-read colour themes in place of black/white (DM5CQ) */
+enum { THEME_LCARS = 0, THEME_BRIGHT, THEME_AMBER, THEME_CLEAR, THEME_WB, THEME_COUNT };
+#else
 enum { THEME_LCARS = 0, THEME_BW, THEME_WB, THEME_COUNT };
+#endif
 extern const theme_t themes[THEME_COUNT];
 extern const theme_t *T;
 void gfx_set_theme(int t);

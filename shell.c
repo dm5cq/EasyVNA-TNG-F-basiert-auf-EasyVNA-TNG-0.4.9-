@@ -166,7 +166,7 @@ static void cmd_ecapb(int argc, char *argv[]) {
 static void cmd_info(void) {
   out("EasyVNA-TNG " TNG_VERSION "\r\n");
 #if defined(DT_F1)
-  out("Board: NanoVNA-F (Deepelec/BH5HNU, STM32F103VE)\r\n");
+  out("Board: NanoVNA-F (Deepelec/BH5HNU, STM32F103VE), port by DM5CQ. TNX OE4JHW!\r\n");
 #elif defined(DT_FV2_REVC)
   out("Board: NanoVNA-F V2 Rev.C (GD32F103)\r\n");
 #else

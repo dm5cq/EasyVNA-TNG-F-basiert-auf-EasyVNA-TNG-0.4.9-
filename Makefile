@@ -35,7 +35,7 @@ $(OUTC).bin: $(OUTC).elf
 	$(OBJCOPY) -O binary $< $@
 	$(SIZE) $<
 # EasyVNA-TNG-F: the original NanoVNA-F by BH5HNU / Deepelec (STM32F103VE, Si5351 + TLV320AIC3204),
-# hardware 2.2 and later, on DipStick's NanoVNA-F drivers. Test build, no USB:  make f1
+# hardware 2.2 and later, on DipStick's NanoVNA-F drivers. No USB:  make f1
 OUTF    = build/EasyVNA-TNG-F-$(VERSION)
 CFLAGSF = -mcpu=cortex-m3 -mthumb -mfloat-abi=soft -Os -ffunction-sections -fdata-sections -fno-strict-aliasing \
           -Wall -Wextra -Wno-unused-parameter -std=gnu11 -I. -Iboard -DDT_FV2_REVC -DDT_F1

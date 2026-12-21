@@ -14,19 +14,41 @@ const theme_t themes[THEME_COUNT] = {
     .acc = {RGBX(0xFF8A00), RGBX(0xFFB463), RGBX(0x4D8BFF), RGBX(0x2E62FF), RGBX(0xF2382F), RGBX(0xFFC414), RGBX(0x17307F)},
     .bg = BLACK, .on_acc = BLACK,
     .txt = {RGBX(0xFF8A00), RGBX(0xFFB463), RGBX(0x4D8BFF), RGBX(0x2E62FF), RGBX(0xF2382F), RGBX(0xFFC414), RGBX(0x17307F)},
-    .txt_dim = RGBX(0xFFB463), .outline = 0, .line = WHITE,
+    .txt_dim = RGBX(0xFFB463), .outline = 0, .line = WHITE, .good = RGBX(0x33D17A),
   },
+#ifdef DT_F1
+  /* EasyVNA-TNG-F: every text colour at least 7:1 against the background (WCAG AAA) */
+  [THEME_BRIGHT] = {                               /* LCARS, the blues lifted */
+    .acc = {RGBX(0xFF9A1F), RGBX(0xFFC890), RGBX(0x8DB8FF), RGBX(0x6E9BFF), RGBX(0xFF5A4F), RGBX(0xFFD23F), RGBX(0x26408F)},
+    .bg = BLACK, .on_acc = BLACK,
+    .txt = {RGBX(0xFFA030), RGBX(0xFFD2A0), RGBX(0xA8CBFF), RGBX(0x9FC3FF), RGBX(0xFF7A70), RGBX(0xFFD84F), RGBX(0xC8D8FF)},
+    .txt_dim = WHITE, .outline = 0, .line = WHITE, .good = RGBX(0x5CE08A),
+  },
+  [THEME_AMBER] = {                                /* warm colours only, values white: little glare at night */
+    .acc = {RGBX(0xFF9800), RGBX(0xFFCC80), RGBX(0xFFE082), RGBX(0xFFB74D), RGBX(0xFF5252), RGBX(0xFFEB3B), RGBX(0x4A3000)},
+    .bg = BLACK, .on_acc = BLACK,
+    .txt = {RGBX(0xFFB040), RGBX(0xFFD8A0), WHITE, WHITE, RGBX(0xFF6B6B), RGBX(0xFFEB3B), RGBX(0xFFD8A0)},
+    .txt_dim = RGBX(0xFFD8A0), .outline = 0, .line = RGBX(0xFFD8A0), .good = RGBX(0x7EE07A),
+  },
+  [THEME_CLEAR] = {                                /* values white, labels yellow, keys yellow and cyan */
+    .acc = {RGBX(0xFFD000), RGBX(0xFFE680), RGBX(0x00D8FF), RGBX(0x40A0FF), RGBX(0xFF4040), RGBX(0xFFD000), RGBX(0x303848)},
+    .bg = BLACK, .on_acc = BLACK,
+    .txt = {WHITE, RGBX(0xFFE680), RGBX(0x7FEFFF), RGBX(0x9CCBFF), RGBX(0xFF6A6A), RGBX(0xFFD000), WHITE},
+    .txt_dim = WHITE, .outline = 0, .line = WHITE, .good = RGBX(0x3CF07A),
+  },
+#else
   [THEME_BW] = {
     .acc = {WHITE, WHITE, WHITE, WHITE, WHITE, WHITE, BLACK},
     .bg = BLACK, .on_acc = BLACK,
     .txt = {WHITE, WHITE, WHITE, WHITE, WHITE, WHITE, WHITE},
-    .txt_dim = WHITE, .outline = 1, .line = WHITE,
+    .txt_dim = WHITE, .outline = 1, .line = WHITE, .good = WHITE,
   },
+#endif
   [THEME_WB] = {
     .acc = {BLACK, BLACK, BLACK, BLACK, BLACK, BLACK, WHITE},
     .bg = WHITE, .on_acc = WHITE,
     .txt = {BLACK, BLACK, BLACK, BLACK, BLACK, BLACK, BLACK},
-    .txt_dim = BLACK, .outline = 1, .line = BLACK,
+    .txt_dim = BLACK, .outline = 1, .line = BLACK, .good = RGBX(0x0A7A2A),
   },
 };
 const theme_t *T = &themes[0];

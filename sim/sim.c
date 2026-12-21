@@ -338,9 +338,16 @@ int main(int argc, char **argv) {
   tap(282, 678); run_ms(6000); shot("ant_tune_result");
   sside(0); run_ms(200);
   tap(30, 700); run_ms(200); shot("theme_dialog");
+#ifdef DT_F1
+  /* EasyVNA-TNG-F: five themes, rows at 206 + i * 64 */
+  tap(250, 427); run_ms(200); shot("main_bw");     /* HIGH CONTRAST (the file name kept for the docs) */
+  tap(30, 700); tap(250, 491); run_ms(200); shot("main_wb");
+  tap(30, 700); tap(250, 235); run_ms(200);
+#else
   tap(250, 360); run_ms(200); shot("main_bw");
   tap(30, 700); tap(250, 456); run_ms(200); shot("main_wb");
   tap(30, 700); tap(250, 264); run_ms(200);
+#endif
   tap(30, 40); run_ms(200); shot("rotate_dialog");
   tap(332, 565); run_ms(200); shot("main_rotated");
   /* rotated: touch is mirrored by core; tap the DISPLAY corner again (now at the bottom right of the panel) */

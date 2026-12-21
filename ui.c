@@ -47,8 +47,16 @@ enum {
   H_NONE = 0, H_SIDE0 = 1, H_SIDE4 = 5, H_DISPLAY = 10, H_THEME, H_ALARM, H_ALARM_LIM, H_TILE0 = 20, H_TILE3 = 23,
   H_SKIP = 30, H_OK, H_CANCEL, H_LATER, H_HAMCALL, H_CBSKIP, H_OPT0 = 40, H_OPT1, H_OPT2, H_OPT3, H_OPT4,
   H_KEY0 = 50, /* .. 50 + 39 keyboard keys */ H_KEYEND = 95, H_TITLE = 100, H_CHART, H_SWRVAL, H_BANDS, H_ROW0 = 110, H_ROW4 = 114,
-  H_TOGGLE_HAM = 120, H_TOGGLE_CB, H_SAVE, H_DEL, H_SPECIAL
+  H_TOGGLE_HAM = 120, H_TOGGLE_CB, H_SAVE, H_DEL, H_SPECIAL, H_THM0 = 130 /* .. 130 + THEME_COUNT - 1 */
 };
+/* the colour themes by name (EasyVNA-TNG-F: three easier-to-read ones in place of black/white) */
+#ifdef DT_F1
+static const char *const theme_name[THEME_COUNT] = {"LCARS COLOR", "LCARS BRIGHT", "AMBER NIGHT", "HIGH CONTRAST", "WHITE / BLACK"};
+static const char *const theme_sub[THEME_COUNT] = {"THE ORIGINAL", "LIGHTER BLUES", "WARM, LITTLE GLARE", "WHITE VALUES", "BLACK ON WHITE"};
+#else
+static const char *const theme_name[THEME_COUNT] = {"LCARS COLOR", "BLACK / WHITE", "WHITE / BLACK"};
+static const char *const theme_sub[THEME_COUNT] = {"", "WHITE ON BLACK", "BLACK ON WHITE"};
+#endif
 
 /* ------------------------------------------------------------------ screens */
 enum { S_SPLASH, S_FIRST, S_MAIN, S_SETUP, S_SINGLE, S_MULTI, S_HAM, S_FREE, S_CAL, S_THEME, S_ROTATE, S_KEYPAD, S_INFO, S_REGION, S_BANDS, S_ASSIST, S_CABLE, S_S21, S_CALHINT, S_ANT };
@@ -296,9 +304,9 @@ static int hold_tile = -1;
 static uint32_t hold_t0;
 
 static void tiles_for(int page, tile_t t[4]) {
-  static char pts[12], thm[16], spl[8], usb[12];
+  static char pts[12], thm[16], spl[8], usb[20];
   char *p = fmt_int(pts, points_list[cfg.points % 3]); sc(p, " PTS");
-  sc(thm, cfg.theme == 0 ? "LCARS COLOR" : cfg.theme == 1 ? "BLACK/WHITE" : "WHITE/BLACK");
+  sc(thm, theme_name[cfg.theme < THEME_COUNT ? cfg.theme : 0]);
   sc(spl, cfg.splash ? "ON" : "OFF");
 #if defined(DT_F1)
   sc(usb, "NOT IN THIS BUILD");
@@ -445,25 +453,23 @@ static void rotate_draw(void) {
 static void theme_draw(void) {
   dimmed_main();
   dialog_box(150, 500, C_BL, "THEME");
-  static const char *const name[3] = {"LCARS COLOR", "BLACK / WHITE", "WHITE / BLACK"};
-  static const char *const sub[3] = {"", "WHITE ON BLACK", "BLACK ON WHITE"};
-  for (int i = 0; i < 3; i++) {
-    int y = 222 + i * 96;
-    gfx_rbox(64, y, 380, 84, 0, 42, 42, 0, RGB(0x16, 0x16, 0x16));
-    if (i == cfg.theme) gfx_rframe(64, y, 380, 84, 0, 42, 42, 0, 4, LINE());
-    /* swatch */
-    fill(80, y + 16, 92, 52, i == 2 ? RGB(255, 255, 255) : RGB(0, 0, 0));
-    gfx_rframe(80, y + 16, 92, 52, 0, 0, 0, 0, 2, RGB(255, 255, 255));
-    static const uint32_t sw[4] = {0xFF8A00, 0x4D8BFF, 0xFFC414, 0xF2382F};
-    for (int k = 0; k < 4; k++) {
-      uint16_t c = i == 0 ? RGB(sw[k] >> 16, (sw[k] >> 8) & 255, sw[k] & 255) : i == 1 ? RGB(255, 255, 255) : RGB(0, 0, 0);
-      fill(88 + k * 20, y + 24, 14, 36, c);
-    }
-    gfx_text(190, y + 18, &f_27, 3, T->txt[C_OR], RGB(0x16, 0x16, 0x16), AL_LEFT, name[i]);
-    gfx_text(190, y + 54, &f_14, 1, T->txt[C_LA], RGB(0x16, 0x16, 0x16), AL_LEFT, i == cfg.theme ? "ACTIVE" : sub[i]);
-    hit(64, y, 380, 84, H_OPT0 + i);
+  /* one row per theme, the swatch in the theme's own colours */
+  int rh = THEME_COUNT > 3 ? 58 : 84, st = THEME_COUNT > 3 ? 64 : 96;
+  for (int i = 0; i < THEME_COUNT; i++) {
+    const theme_t *t = &themes[i];
+    int y = (THEME_COUNT > 3 ? 206 : 222) + i * st;
+    gfx_rbox(64, y, 380, rh, 0, rh / 2, rh / 2, 0, RGB(0x16, 0x16, 0x16));
+    if (i == cfg.theme) gfx_rframe(64, y, 380, rh, 0, rh / 2, rh / 2, 0, 4, LINE());
+    fill(80, y + 8, 92, rh - 16, t->bg);
+    gfx_rframe(80, y + 8, 92, rh - 16, 0, 0, 0, 0, 2, RGB(255, 255, 255));
+    static const uint8_t role[4] = {C_OR, C_LA, C_TA, C_RE};
+    for (int k = 0; k < 3; k++) fill(88 + k * 20, y + 14, 14, rh - 28, t->outline ? t->line : t->acc[role[k]]);
+    fill(148, y + 14, 16, rh - 28, t->good);                  /* the green of a good SWR */
+    gfx_text(190, y + 8, &f_27, 3, T->txt[C_OR], RGB(0x16, 0x16, 0x16), AL_LEFT, theme_name[i]);
+    gfx_text(190, y + rh - 22, &f_14, 1, T->txt[C_LA], RGB(0x16, 0x16, 0x16), AL_LEFT, i == cfg.theme ? "ACTIVE" : theme_sub[i]);
+    hit(64, y, 380, rh, H_THM0 + i);
   }
-  big_button(64, 530, 380, 64, C_RE, "CLOSE", H_CANCEL);
+  big_button(64, THEME_COUNT > 3 ? 540 : 530, 380, 64, C_RE, "CLOSE", H_CANCEL);
 }
 static void first_draw(void) {
   dimmed_main();
@@ -641,13 +647,15 @@ static void setup_draw(void) {
     txt(100, 430, &f_20, 1, TX(C_LA), AL_LEFT, cfg.region ? "SETS THE BAND EDGES IN HAM." : "NOT CHOSEN YET " S_DASH " HAM USES REGION 1.");
   } else if (setup_page == 3) {
     txt(100, 80, &f_27, 3, TX(C_PE), AL_LEFT, "SCREEN");
-    static const char *const name[3] = {"LCARS COLOR", "BLACK / WHITE", "WHITE / BLACK"};
-    for (int i = 0; i < 3; i++) {
-      option_row(100, 120 + i * 80, 364, 70, i == 0 ? C_OR : i == 1 ? C_PE : C_LA, name[i], i == cfg.theme ? "THEME " S_DOT " ACTIVE" : "THEME", H_OPT0 + i);
-      if (i == cfg.theme) gfx_rframe(100, 120 + i * 80, 364, 70, 0, 35, 35, 0, 4, LINE());
+    static const uint8_t roles[5] = {C_OR, C_PE, C_LA, C_TA, C_BL};
+    int st = THEME_COUNT > 3 ? 68 : 80, rh = THEME_COUNT > 3 ? 64 : 70;
+    for (int i = 0; i < THEME_COUNT; i++) {
+      option_row(100, 120 + i * st, 364, rh, roles[i % 5], theme_name[i], i == cfg.theme ? "THEME " S_DOT " ACTIVE" : "THEME", H_THM0 + i);
+      if (i == cfg.theme) gfx_rframe(100, 120 + i * st, 364, rh, 0, rh / 2, rh / 2, 0, 4, LINE());
     }
-    option_row(100, 368, 364, 70, C_BL, "ROTATE 180" S_DEG, cfg.flip ? "TURNED " S_DOT " TAP TO TURN BACK" : "NORMAL " S_DOT " TAP TO TURN", H_OPT3);
-    option_row(100, 448, 364, 70, C_TA, "TOUCH", "CALIBRATE THE TOUCH PANEL (3 TARGETS)", H_OPT4);
+    int y3 = 128 + THEME_COUNT * st;
+    option_row(100, y3, 364, rh, C_BL, "ROTATE 180" S_DEG, cfg.flip ? "TURNED " S_DOT " TAP TO TURN BACK" : "NORMAL " S_DOT " TAP TO TURN", H_OPT3);
+    option_row(100, y3 + st + 4, 364, rh, C_RE, "TOUCH", "CALIBRATE THE TOUCH PANEL (3 TARGETS)", H_OPT4);
   } else if (setup_page == 4) {
     txt(100, 80, &f_27, 3, TX(C_PE), AL_LEFT, "SOUND");
     option_row(100, 124, 364, 84, C_OR, start_sound_on() ? "START SOUND ON" : "START SOUND OFF", "THE FANFARE AT SWITCH-ON " S_DOT " TAP TO CHANGE", H_OPT0);
@@ -669,13 +677,20 @@ static void setup_draw(void) {
   } else {
     txt(100, 80, &f_27, 3, TX(C_PE), AL_LEFT, "INFO");
     int y = 124;
+#ifdef DT_F1
+    txt(100, y, &f_34, 2, TX(C_OR), AL_LEFT, "EASYVNA-TNG-F " TNG_VERSION); y += 50;
+#else
     txt(100, y, &f_34, 3, TX(C_OR), AL_LEFT, "EASYVNA-TNG " TNG_VERSION); y += 50;
-    txt(100, y, &f_20, 1, TX(C_LA), AL_LEFT, "FIRMWARE BY OE4JHW"); y += 30;
+#endif
 #if defined(DT_F1)
-    txt(100, y, &f_20, 1, TX(C_LA), AL_LEFT, "NANOVNA-F (DEEPELEC) " S_DOT " STM32F103 " S_DOT " TEST BUILD"); y += 30;
+    txt(100, y, &f_20, 1, TX(C_TA), AL_LEFT, "TNX OE4JHW FOR EASYVNA-TNG!"); y += 30;
+    txt(100, y, &f_20, 1, TX(C_LA), AL_LEFT, "NANOVNA-F PORT BY DM5CQ / OE8KKS"); y += 30;
+    txt(100, y, &f_20, 1, TX(C_LA), AL_LEFT, "NANOVNA-F (DEEPELEC) " S_DOT " STM32F103 " S_DOT " HW 2.2"); y += 30;
 #elif defined(DT_FV2_REVC)
+    txt(100, y, &f_20, 1, TX(C_LA), AL_LEFT, "FIRMWARE BY OE4JHW"); y += 30;
     txt(100, y, &f_20, 1, TX(C_LA), AL_LEFT, "NANOVNA-F V2 REV.C " S_DOT " GD32F103 " S_DOT " TEST BUILD"); y += 30;
 #else
+    txt(100, y, &f_20, 1, TX(C_LA), AL_LEFT, "FIRMWARE BY OE4JHW"); y += 30;
     txt(100, y, &f_20, 1, TX(C_LA), AL_LEFT, "NANOVNA-F V2 " S_DOT " AT32F403A " S_DOT " 480 X 800"); y += 30;
 #endif
     char *p = sc(b, "SCREEN ID ");
@@ -695,7 +710,7 @@ static void setup_draw(void) {
       txt(100, y, &f_20, 1, TX(C_LA), AL_LEFT, b); y += 30;
     }
 #if defined(DT_F1)
-    txt(100, y, &f_20, 1, TX(C_LA), AL_LEFT, "USB " S_DASH " NOT IN THIS BUILD"); y += 44;
+    txt(100, y, &f_20, 1, TX(C_LA), AL_LEFT, "USB " S_DASH " NOT IN THIS BUILD"); y += 36;
 #elif defined(DT_FV2_REVC)
     txt(100, y, &f_20, 1, TX(C_LA), AL_LEFT, "USB " S_DASH " NOT IN THE REV.C TEST BUILD"); y += 44;
 #else
@@ -703,6 +718,9 @@ static void setup_draw(void) {
 #endif
     if (!info_rf) {
       txt(100, y, &f_20, 1, TX(C_PE), AL_LEFT, "CAL MATHS: NANOVNA-D BY DISLORD, EDY555"); y += 28;
+#ifdef DT_F1
+      txt(100, y, &f_20, 1, TX(C_PE), AL_LEFT, "NANOVNA-F: DIPSTICK, BH5HNU / DEEPELEC"); y += 28;
+#endif
       txt(100, y, &f_20, 1, TX(C_PE), AL_LEFT, "FONT: ANTONIO (SIL OFL 1.1)"); y += 28;
       txt(100, y, &f_20, 1, TX(C_PE), AL_LEFT, "LICENSE: GPL V3 OR LATER");
     } else {
@@ -747,12 +765,15 @@ static void value_line(int y, int role, const char *label, const char *val) {
   const dt_font_t *f = fit_font(val, 280, 40, &f_34);
   txt(464, y + 32 - f->height, f, 1, TX(role), AL_RIGHT, val);
 }
-static void readout_pill_h(int y, int h, int role, const char *label, const char *val) {
+static void readout_pill_hc(int y, int h, int role, const char *label, const char *val, uint16_t col) {
   gfx_rbox(100, y, 96, h, h / 2, 0, 0, h / 2, A(role));
   txt_on(114, y + (h - 17) / 2, &f_23, 1, ON(), A(role), AL_LEFT, label);
   fill(196, y, 268, h, BG());
   const dt_font_t *f = fit_font(val, 256, h, &f_44);
-  txt(464, y + (h - f->height) / 2, f, 1, TX(role), AL_RIGHT, val);
+  txt(464, y + (h - f->height) / 2, f, 1, col, AL_RIGHT, val);
+}
+static void readout_pill_h(int y, int h, int role, const char *label, const char *val) {
+  readout_pill_hc(y, h, role, label, val, TX(role));
 }
 static void readout_pill(int y, int role, const char *label, const char *val) { readout_pill_h(y, 50, role, label, val); }
 static char *fmt_z(char *b, gam_t g) {
@@ -776,6 +797,8 @@ static char *fmt_swr(char *b, float s) {
   if (isinf(s) || s > 99.9f) return sc(b, S_INF);
   return fmt_float(b, s, s < 10 ? 2 : 1);
 }
+/* EasyVNA-TNG-F: an SWR below 2 ("good" in the assistant) is shown in green (DM5CQ) */
+static uint16_t swr_col(float s, uint16_t normal) { return (s >= 1.0f && s < 2.0f) ? T->good : normal; }
 static void sweep_footer(void) {
   char b[40], *p = b;
   p = sc(p, sweep_paused() ? "HOLD" : "SWEEP ");
@@ -977,20 +1000,20 @@ static void ham_draw_data(void) {
     swr_bar(s);
     fill(100, 172, 230, 52, BG()); fill(300, 150, 164, 36, BG());
     fmt_swr(b, s);
-    txt(100, 174, &f_44, 2, TX(C_OR), AL_LEFT, b);
+    txt(100, 174, &f_44, 2, swr_col(s, TX(C_OR)), AL_LEFT, b);
     p = sc(b, "AT "); fmt_freq_auto(p, fm);
     txt(464, 156, &f_23, 1, TX(C_PE), AL_RIGHT, b);
   } else if ((cfg.swr_view == 1)) {
     swr_meter_needle(282, 314, 140, s);
     fill(100, 288, 140, 36, BG()); fill(330, 288, 134, 36, BG());
     fmt_swr(b, s);
-    txt(100, 292, &f_34, 1, TX(C_OR), AL_LEFT, b);
+    txt(100, 292, &f_34, 1, swr_col(s, TX(C_OR)), AL_LEFT, b);
     fmt_freq_auto(b, fm);
     txt(464, 298, &f_23, 1, TX(C_PE), AL_RIGHT, b);
   } else {
     fill(150, 152, 314, 116, BG());
     fmt_swr(b, s);
-    txt(464, 160, &f_huge, 0, TX(C_OR), AL_RIGHT, b);
+    txt(464, 160, &f_huge, 0, swr_col(s, TX(C_OR)), AL_RIGHT, b);
     fill(100, 284, 364, 40, BG());
     p = sc(b, "AT "); fmt_freq_auto(p, fm);
     txt(464, 290, &f_34, 1, TX(C_PE), AL_RIGHT, b);
@@ -1076,18 +1099,18 @@ static void single_draw_data(bool values) {
     swr_bar(sv);
     fill(100, 236, 250, 60, BG());
     fmt_swr(b, sv);
-    txt(100, 240, &f_56, 2, TX(C_OR), AL_LEFT, b);
+    txt(100, 240, &f_56, 2, swr_col(sv, TX(C_OR)), AL_LEFT, b);
   } else if ((cfg.swr_view == 1)) {
     swr_meter_needle(282, 380, 140, sv);
     fill(100, 352, 140, 36, BG());
     fmt_swr(b, sv);
-    txt(100, 356, &f_34, 1, TX(C_OR), AL_LEFT, b);
+    txt(100, 356, &f_34, 1, swr_col(sv, TX(C_OR)), AL_LEFT, b);
     txt(464, 362, &f_23, 1, TX(C_TA), AL_RIGHT, "SWR");
   } else {
     txt(100, 236, &f_23, 1, TX(C_TA), AL_LEFT, "SWR");
     fill(150, 236, 314, 116, BG());
     fmt_swr(b, sv);
-    txt(464, 244, &f_huge, 0, TX(C_OR), AL_RIGHT, b);
+    txt(464, 244, &f_huge, 0, swr_col(sv, TX(C_OR)), AL_RIGHT, b);
     /* SWR bar 1..3 */
     float s = sv; if (isinf(s) || s > 3) s = 3;
     int w = (int)((s - 1) / 2 * 364);
@@ -1163,12 +1186,13 @@ static void multi_row(int i, bool full) {
   fill(204, y, 260, 46, BG());
   if (isnan(s)) { txt(212, y + 12, &f_23, 1, TX(C_PE), AL_LEFT, "--"); return; }
   int role = s <= 1.5f ? C_LA : s <= 2 ? C_TA : C_RE;
+  uint16_t bar = swr_col(s, A(role));             /* EasyVNA-TNG-F: green below 2 */
   fmt_swr(b, s);
-  txt(212, y + 8, &f_34, 1, TX(role), AL_LEFT, b);
+  txt(212, y + 8, &f_34, 1, swr_col(s, TX(role)), AL_LEFT, b);
   float rho = isinf(s) ? 1 : (s - 1) / (s + 1);
   int w = (int)(rho * 96);
-  fill(296, y + 17, w, 12, A(role));
-  fill(296 + w, y + 17, 96 - w, 12, T->outline ? gfx_blend(T->line, T->bg, 3) : gfx_blend(A(role), T->bg, 3));
+  fill(296, y + 17, w, 12, bar);
+  fill(296 + w, y + 17, 96 - w, 12, T->outline ? gfx_blend(T->line, T->bg, 3) : gfx_blend(bar, T->bg, 3));
   fmt_mhz(b, mb_f[i], mb_f[i] >= 100000000u ? 1 : 3);
   txt(464, y + 15, &f_20, 1, TX(C_PE), AL_RIGHT, b);
 }
@@ -1314,8 +1338,9 @@ static void assist_result(void) {
       if (role == C_RE) alarm_play(bad, 5); else if (role == C_TA) alarm_play(part, 1); else alarm_play(good, 3);
     }
   }
-  gfx_rbox(100, 112, 364, 86, 43, 43, 43, 43, A(role));
-  txt_on(282, 112 + (86 - f_34.height) / 2, &f_34, 3, ON(), A(role), AL_CENTER, head);
+  uint16_t hc = (role == C_LA || role == C_BL) ? T->good : A(role);   /* EasyVNA-TNG-F: SWR below 2 in the whole band: green */
+  gfx_rbox(100, 112, 364, 86, 43, 43, 43, 43, hc);
+  txt_on(282, 112 + (86 - f_34.height) / 2, &f_34, 3, ON(), hc, AL_CENTER, head);
   int y = 216;
   if (l1) as_line(&y, C_PE, l1);
   if (l2) as_line(&y, C_PE, l2);
@@ -1328,10 +1353,11 @@ static void assist_result(void) {
   for (int k = 0; k < 3; k++) {
     int i = k == 0 ? 0 : k == 1 ? AS_BAND / 2 : AS_BAND - 1, x = 100 + k * 124;
     float s = g_swr(as_bg[i]);
-    gfx_rbox(x, y, 116, 92, 0, 20, 0, 20, A(swr_role(s)));
-    txt_on(x + 12, y + 8, &f_14, 1, ON(), A(swr_role(s)), AL_LEFT, where[k]);
+    uint16_t pc = swr_col(s, A(swr_role(s)));        /* EasyVNA-TNG-F: green below 2 */
+    gfx_rbox(x, y, 116, 92, 0, 20, 0, 20, pc);
+    txt_on(x + 12, y + 8, &f_14, 1, ON(), pc, AL_LEFT, where[k]);
     fmt_swr(b, s);
-    txt_on(x + 104, y + 40, &f_34, 1, ON(), A(swr_role(s)), AL_RIGHT, b);
+    txt_on(x + 104, y + 40, &f_34, 1, ON(), pc, AL_RIGHT, b);
   }
   y += 108;
   txt(100, y, &f_20, 1, TX(C_LA), AL_LEFT, "1.0 PERFECT " S_DOT " UP TO 1.5 VERY GOOD"); y += 26;
@@ -2154,7 +2180,7 @@ static void free_draw_data(void) {
   char b[40], *p;
   fmt_freq_auto(b, f); readout_pill(458, C_OR, "FREQ", b);
   fmt_z(b, g); readout_pill(512, C_PE, "Z", b);
-  fmt_swr(b, g_swr(g)); readout_pill(566, C_TA, "SWR", b);
+  { float sw = g_swr(g); fmt_swr(b, sw); readout_pill_hc(566, 50, C_TA, "SWR", b, swr_col(sw, TX(C_TA))); }
   p = fmt_float(b, g_rl(g), 1); sc(p, " DB"); readout_pill(620, C_BL, "RL", b);
   float r, x; g_z(g, &r, &x);
   fmt_lc(b, g, f); readout_pill(674, C_LA, x >= 0 ? "L" : "C", b);
@@ -2365,7 +2391,7 @@ static void action(int id, bool hold) {
     if (id == H_OK || id == H_CANCEL) go(S_MAIN);
     break;
   case S_THEME:
-    if (id >= H_OPT0 && id < H_OPT0 + 3) { cfg.theme = (uint8_t)(id - H_OPT0); gfx_set_theme(cfg.theme); cfg_save(); go(S_MAIN); }
+    if (id >= H_THM0 && id < H_THM0 + THEME_COUNT) { cfg.theme = (uint8_t)(id - H_THM0); gfx_set_theme(cfg.theme); cfg_save(); go(S_MAIN); }
     else if (id == H_CANCEL) go(S_MAIN);
     break;
   case S_MAIN:
@@ -2386,8 +2412,8 @@ static void action(int id, bool hold) {
       } else kb_key(id);
     } else if (setup_page == 2 && id >= H_OPT0 && id < H_OPT0 + 3) {
       cfg.region = (uint8_t)(id - H_OPT0 + 1); cfg.ham_band = 3; cfg_save(); need_full = true;
-    } else if (setup_page == 3 && id >= H_OPT0 && id < H_OPT0 + 3) {
-      cfg.theme = (uint8_t)(id - H_OPT0); gfx_set_theme(cfg.theme); cfg_save(); need_full = true;
+    } else if (setup_page == 3 && id >= H_THM0 && id < H_THM0 + THEME_COUNT) {
+      cfg.theme = (uint8_t)(id - H_THM0); gfx_set_theme(cfg.theme); cfg_save(); need_full = true;
     } else if (setup_page == 3 && id == H_OPT3) {
       cfg.flip ^= 1; lcd_set_flip(cfg.flip); input_set_flip(cfg.flip); cfg_save(); need_full = true;
     } else if (setup_page == 4 && id == H_ALARM_LIM) {

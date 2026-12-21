@@ -8,19 +8,21 @@ Ein weiterer Fork von **EasyVNA-TNG** (OE4JHW) für den **Original-NanoVNA-F** v
 (4,3"-Gerät, STM32F103VE, Si5351 + TLV320AIC3204), gemacht für **Hardware 2.2**.
 Die Oberfläche ist EasyVNA-TNG, die Hardware-Schicht kommt aus DipStick und der Original-Firmware.
 
-*A fork of [AlpineRadioWaves/EasyVNA](https://github.com/AlpineRadioWaves/EasyVNA) (EasyVNA-TNG) for the original NanoVNA-F by BH5HNU / Deepelec (hardware 2.2). Test build, GPL v3.*
+*A fork of [AlpineRadioWaves/EasyVNA](https://github.com/AlpineRadioWaves/EasyVNA) (EasyVNA-TNG) for the original NanoVNA-F by BH5HNU / Deepelec (hardware 2.2). GPL v3.*
+
+**TNX OE4JHW** für EasyVNA-TNG – ohne seine Arbeit gäbe es diese Firmware nicht.
 
 ![Start und Menü](doc/nanovna-f/Bildschirme_1_Start_und_Menue.png)
 
 ## Status
 
-- **Startet auf HW 2.2** und zeigt die Oberfläche (getestet von DM5CQ, 21.12.2026).
-- Messgenauigkeit (Kalibrierung, SWR, S21) wird noch mit der Original-Firmware verglichen.
-- Testversion: Fehler bitte als Issue melden.
+- **Release r1** – läuft auf HW 2.2 (DM5CQ, 21.12.2026).
+- Bitte nach dem Aufspielen kalibrieren und eine bekannte Antenne mit der Original-Firmware vergleichen.
+- Fehler bitte als Issue melden.
 
 ## Firmware
 
-[`firmware/EasyVNA-TNG-F-0.4.9-test2.bin`](firmware/EasyVNA-TNG-F-0.4.9-test2.bin) – 148 KB
+[`firmware/EasyVNA-TNG-F-0.4.9-r1.bin`](firmware/EasyVNA-TNG-F-0.4.9-r1.bin) – 145 KB
 
 **Aufspielen:** Datei in `update.bin` umbenennen → Gerät aus → mittlere Taste halten und einschalten →
 `update.bin` auf das Laufwerk kopieren → auswerfen → aus- und einschalten.
@@ -31,7 +33,16 @@ Die Oberfläche ist EasyVNA-TNG, die Hardware-Schicht kommt aus DipStick und der
 > startete nicht (er startete die alte Firmware). Das Image muss unter **150 KB** bleiben
 > (Original 0.1.5: 142,5 KB, DipStick: 150,5 KB).
 
-Alle Details, Unterschiede zum NanoVNA-F V2 und eine Test-Liste: [LIESMICH-NanoVNA-F.md](LIESMICH-NanoVNA-F.md)
+Alle Details, Unterschiede zum NanoVNA-F V2 und eine Prüf-Liste: [LIESMICH-NanoVNA-F.md](LIESMICH-NanoVNA-F.md)
+
+## Neu in r1
+
+- **Farbthemen** (SETUP → SCREEN oder DISPLAY-Ecke): LCARS COLOR, **LCARS BRIGHT**, **AMBER NIGHT**, **HIGH CONTRAST**, WHITE / BLACK.
+  Die neuen drei sind überall mindestens 7 : 1 im Kontrast. „Black / White“ ist dafür entfallen.
+- **SWR unter 2 wird grün** angezeigt (SINGLE, HAM, MULTI, FREE, SWR-Assistent).
+- Keine „Test Build“-Kennzeichnung mehr; INFO zeigt „TNX OE4JHW FOR EASYVNA-TNG!“.
+
+![Farbthemen](doc/nanovna-f/Farbthemen.png)
 
 ## Unterschiede zum NanoVNA-F V2
 

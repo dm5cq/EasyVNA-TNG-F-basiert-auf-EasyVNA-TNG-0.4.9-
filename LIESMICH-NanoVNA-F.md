@@ -1,18 +1,19 @@
-# EasyVNA-TNG-F – Testversion für den Original-NanoVNA-F (Deepelec, HW 2.2)
+# EasyVNA-TNG-F – für den Original-NanoVNA-F (Deepelec, HW 2.2)
 
 Dies ist ein Zweig von **EasyVNA-TNG** (OE4JHW) für den **Original-NanoVNA-F** von BH5HNU / Deepelec
 (4,3"-Gerät, STM32F103VE, Si5351 + TLV320AIC3204). Geschrieben für **Hardware 2.2**.
 
-> **Status: Testversion. test2 startet auf HW 2.2 (getestet von DM5CQ); die Messgenauigkeit wird noch geprüft.**
-> Sie ist sorgfältig gebaut und geprüft (siehe unten), aber erst ein Test an deinem Gerät zeigt,
-> ob alles stimmt. Der Bootloader wird **nie** verändert: Du kommst immer zur Original-Firmware zurück.
+> **Status: Release r1. Läuft auf HW 2.2 (DM5CQ). TNX OE4JHW für EasyVNA-TNG!**
+> Der Bootloader wird **nie** verändert: Du kommst immer zur Original-Firmware zurück.
 
 ## Datei
 
-`firmware/EasyVNA-TNG-F-0.4.9-test2.bin` (148 KB)
+`firmware/EasyVNA-TNG-F-0.4.9-r1.bin` (145 KB)
 
-**test2:** test1 war 177 KB groß. Der Bootloader des NanoVNA-F hat sie nicht angenommen und die alte
-Firmware gestartet. test2 ist kleiner als DipStick (150,5 KB), das auf dem NanoVNA-F schon läuft:
+**r1:** drei neue Farbthemen (LCARS BRIGHT, AMBER NIGHT, HIGH CONTRAST) statt Schwarz/Weiß, SWR unter 2 in Grün, keine Test-Kennzeichnung mehr.
+
+**Zur Größe:** test1 war 177 KB groß. Der Bootloader des NanoVNA-F hat sie nicht angenommen und die alte
+Firmware gestartet. Ab test2 ist das Image kleiner als DipStick (150,5 KB), das auf dem NanoVNA-F schon läuft:
 - die 56-px-Schrift fehlt, an ihrer Stelle steht die 44-px-Schrift (Startbild, SINGLE-Frequenz, Kalibrier-Schritt)
 - die Befehlszeile (Shell) ist weg – ohne USB wurde sie nicht gebraucht
 - kleinere sin/cos-Funktionen (`board/fastmath_f1.c`, Fehler unter 0,000004)
@@ -43,11 +44,13 @@ Firmware gestartet. test2 ist kleiner als DipStick (150,5 KB), das auf dem NanoV
 | S21 (Port 2) | über den Codec-Eingang IN1 – so misst auch die Original-Firmware |
 | Piepser | PA10 (wie Original), Ruhepegel LOW |
 | Akku-Anzeige | HW 2.2: halbe Zellspannung an PC0 (HW 3.x wird automatisch erkannt) |
-| USB | **noch nicht** in dieser Testversion (Web-App/PC-Programme gehen nicht) |
+| USB | **noch nicht** dabei (Web-App/PC-Programme gehen nicht) |
 | Helligkeit | bleibt so, wie der Bootloader sie einstellt |
+| Farbthemen | LCARS COLOR, LCARS BRIGHT, AMBER NIGHT, HIGH CONTRAST, WHITE / BLACK |
+| Gutes SWR | unter 2 in Grün |
 | Einstellungen | im Flash ab 0x0803C000 (Original-Daten ab 0x08078000 bleiben unberührt) |
 
-## Bitte beim Testen prüfen
+## Nach dem Aufspielen prüfen
 
 1. Startet das Gerät? Sind die Farben richtig (nicht invertiert)?
 2. SETUP → INFO: Bildschirm-ID, Akkuspannung, **RF CHECK** mit 50-Ω-Last an Port 1 (Werte notieren).
@@ -59,7 +62,7 @@ Firmware gestartet. test2 ist kleiner als DipStick (150,5 KB), das auf dem NanoV
 ## Was geprüft wurde (ohne Gerät)
 
 - Baut ohne Warnung mit `arm-none-eabi-gcc` (`make f1`).
-- Programm 148 KB, kleiner als die Original-Firmware-Grenze (160 KB) und kleiner als DipStick (150,5 KB); Startadresse und Vektortabelle stimmen.
+- Programm 145 KB, kleiner als die Original-Firmware-Grenze (160 KB) und kleiner als DipStick (150,5 KB); Startadresse und Vektortabelle stimmen.
 - RAM: 44,9 KB belegt, über 6 KB bleiben für den Stack.
 - Alle 71 Bildschirme im PC-Simulator (`make sim-f1`) gezeichnet.
 - Die Builds für den NanoVNA-F V2 (Rev.D, Rev.C) bauen weiter unverändert.

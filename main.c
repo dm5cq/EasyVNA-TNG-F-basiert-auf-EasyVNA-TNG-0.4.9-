@@ -25,7 +25,7 @@ static void stop(const char *a, const char *b) {
 #ifdef DT_FV2_REVC
 /* Rev.C test build: a crash shows a screen instead of hanging (startup.c jumps here) */
 #ifdef DT_F1
-void fault_show(void) { stop("FIRMWARE FAULT", "NANOVNA-F TEST BUILD " S_DASH " PLEASE REPORT WHAT YOU DID"); }
+void fault_show(void) { stop("FIRMWARE FAULT", "EASYVNA-TNG-F " S_DASH " PLEASE REPORT WHAT YOU DID"); }
 #else
 void fault_show(void) { stop("FIRMWARE FAULT", "REV.C TEST BUILD " S_DASH " PLEASE REPORT WHAT YOU DID"); }
 #endif
