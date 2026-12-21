@@ -16,7 +16,7 @@ Die Oberfläche ist EasyVNA-TNG, die Hardware-Schicht kommt aus DipStick und der
 
 ## Status
 
-- **Release r6** – läuft auf HW 2.2 (DM5CQ, 21.12.2026). USB in r6 über den USB-Interrupt – Test steht aus.
+- **Release r6** – läuft auf HW 2.2 (DM5CQ, 21.12.2026). **USB funktioniert** (Windows: COM-Port ohne Warnung, INFO: `USB CONNECTED`, `CFG 1`).
 - Bitte nach dem Aufspielen kalibrieren und eine bekannte Antenne mit der Original-Firmware vergleichen.
 - Fehler bitte als Issue melden.
 
