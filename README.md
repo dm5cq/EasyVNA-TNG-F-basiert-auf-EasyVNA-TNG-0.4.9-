@@ -1,0 +1,65 @@
+# EasyVNA-TNG-F – EasyVNA-TNG für den Original-NanoVNA-F (Deepelec, HW 2.2)
+
+Ein weiterer Fork von **EasyVNA-TNG** (OE4JHW) für den **Original-NanoVNA-F** von BH5HNU / Deepelec
+(4,3"-Gerät, STM32F103VE, Si5351 + TLV320AIC3204), gemacht für **Hardware 2.2**.
+Die Oberfläche ist EasyVNA-TNG, die Hardware-Schicht kommt aus DipStick und der Original-Firmware.
+
+*A fork of EasyVNA-TNG for the original NanoVNA-F by BH5HNU / Deepelec (hardware 2.2). Test build, GPL v3.*
+
+![Start und Menü](doc/nanovna-f/Bildschirme_1_Start_und_Menue.png)
+
+## Status
+
+- **Startet auf HW 2.2** und zeigt die Oberfläche (getestet von DM5CQ, 21.12.2026).
+- Messgenauigkeit (Kalibrierung, SWR, S21) wird noch mit der Original-Firmware verglichen.
+- Testversion: Fehler bitte als Issue melden.
+
+## Firmware
+
+[`firmware/EasyVNA-TNG-F-0.4.9-test2.bin`](firmware/EasyVNA-TNG-F-0.4.9-test2.bin) – 148 KB
+
+**Aufspielen:** Datei in `update.bin` umbenennen → Gerät aus → mittlere Taste halten und einschalten →
+`update.bin` auf das Laufwerk kopieren → auswerfen → aus- und einschalten.
+**Zurück:** dasselbe mit der Original-`update.bin` von
+[flyoob/NanoVNA-F Releases](https://github.com/flyoob/NanoVNA-F/releases). Der Bootloader wird nie verändert.
+
+> Wichtig: Der Bootloader des NanoVNA-F nimmt keine zu großen Dateien an. Eine erste Version mit 177 KB
+> startete nicht (er startete die alte Firmware). Das Image muss unter **150 KB** bleiben
+> (Original 0.1.5: 142,5 KB, DipStick: 150,5 KB).
+
+Alle Details, Unterschiede zum NanoVNA-F V2 und eine Test-Liste: [LIESMICH-NanoVNA-F.md](LIESMICH-NanoVNA-F.md)
+
+## Unterschiede zum NanoVNA-F V2
+
+- 50 kHz – **1,3 GHz** (13-cm-Band ausgeblendet), bis 101 Messpunkte
+- S21 über den Codec-Eingang IN1 (wie die Original-Firmware)
+- **kein USB** in dieser Version
+- 44-px-Schrift statt 56 px, keine Shell, kleinere sin/cos – damit das Image klein genug ist
+
+## Bauen
+
+```
+make f1        # build/EasyVNA-TNG-F-0.4.9.bin   (arm-none-eabi-gcc)
+make sim-f1    # PC-Simulator mit 1,3-GHz-Grenze
+make           # unverändert: EasyVNA-TNG für den NanoVNA-F V2
+```
+
+Alle Änderungen für den NanoVNA-F sind im Code mit `EasyVNA-TNG-F` oder `DT_F1` markiert.
+Neue Dateien: `board/rf_f1.c` (erweitert), `board/fastmath_f1.c`, `board/link_f1.ld`, `LIESMICH-NanoVNA-F.md`.
+
+## Herkunft (Originalquellen)
+
+| Projekt | Autor | Was hier davon steckt |
+|---|---|---|
+| [AlpineRadioWaves/EasyVNA](https://github.com/AlpineRadioWaves/EasyVNA) (Ordner `tng/`) | OE4JHW | ganze Oberfläche, Kalibrierung, Simulator – **Basis dieses Forks** |
+| [HamRadioDude/NanoVNA-DipStick](https://github.com/HamRadioDude/NanoVNA-DipStick) | HamRadioDude | Hardware-Schicht `NANOVNA_F_V2/` und NanoVNA-F-Port `NANOVNA_F/` (rf_f1.c, si5351_f.c, aic3204_f.c), Akku-Erkennung |
+| [flyoob/NanoVNA-F](https://github.com/flyoob/NanoVNA-F) | BH5HNU / Deepelec | Si5351- und AIC3204-Treiber, Pinbelegung, Takt, Bootloader-Adresse, S21-Pfad |
+| [DiSlord/NanoVNA-D](https://github.com/DiSlord/NanoVNA-D), [ttrftech/NanoVNA](https://github.com/ttrftech/NanoVNA) | DiSlord, edy555 | Kalibrier-Mathematik (über EasyVNA-TNG) |
+
+Danke an alle Autoren. Die Original-Beschreibung von EasyVNA-TNG steht in [README-EasyVNA-TNG.md](README-EasyVNA-TNG.md).
+
+## Lizenz
+
+GPL v3 oder später, wie alle Projekte, aus denen dieser Fork stammt (siehe [LICENSE](LICENSE)).
+
+Fork-Pflege: Stefan J. Kaiser DM5CQ / OE8KKS
