@@ -602,6 +602,53 @@ void cal_measure(int std, void (*progress)(int pct)) {
 }
 
 #ifdef DT_F1
+/* ---- EasyVNA-TNG-F 1.1: your own start picture, the same as in DipStick DM5CQ (so one sent there stays,
+   and tools/dm5cq/bootbild.html / bootimage.html send it). 64 KB at 0x0804C800: a header, then runs of
+   one of 16 colours, two bytes a run: colour in the top 4 bits, length - 1 in the other 12, row by row. */
+typedef struct { uint32_t magic, size; uint16_t w, h; uint32_t sum; uint16_t pal[16]; } logo_t;
+_Static_assert(sizeof(logo_t) == 48, "the header bootbild.html writes");
+static const logo_t *logo_ok(void) {
+  const logo_t *L = (const logo_t *)fptr(LOGO_ADDR);
+  if (L->magic != 0x4F474F4Cu || !L->w || L->w > 480 || !L->h || L->h > 520 || L->size < 2 || L->size > LOGO_SIZE - sizeof *L) return 0;
+  uint32_t h = 2166136261u; const uint8_t *p = (const uint8_t *)(L + 1);
+  for (uint32_t n = L->size; n--; ) h = (h ^ *p++) * 16777619u;     /* FNV-1a */
+  return h == L->sum ? L : 0;
+}
+/* centred on (cx, cy), at most mw x mh of it (the middle); 0 if there is no picture */
+int logo_draw(int cx, int cy, int mw, int mh) {
+  const logo_t *L = logo_ok();
+  if (!L) return 0;
+  uint16_t row[480];
+  const uint8_t *d = (const uint8_t *)(L + 1);
+  int w = L->w, h = L->h, vw = w < mw ? w : mw, vh = h < mh ? h : mh, sx = (w - vw) / 2, sy = (h - vh) / 2, x = 0, y = 0;
+  for (uint32_t i = 0; i + 1 < L->size && y < h; i += 2) {
+    uint16_t c = L->pal[d[i] >> 4];
+    int len = (((d[i] & 15) << 8) | d[i + 1]) + 1;
+    while (len-- && y < h) {
+      row[x++] = c;
+      if (x == w) { if (y >= sy && y < sy + vh) lcd_blit(cx - vw / 2, cy - vh / 2 + y - sy, vw, 1, row + sx); x = 0; y++; }
+    }
+  }
+  return 1;
+}
+void logo_size(int *w, int *h, uint32_t *n) {
+  const logo_t *L = logo_ok();
+  *w = L ? L->w : 0; *h = L ? L->h : 0; *n = L ? L->size : 0;
+}
+int logo_begin(void) {
+  for (uint32_t a = 0; a < LOGO_SIZE; a += FLASH2_SECTOR) { if (!flash2_erase(LOGO_ADDR + a, FLASH2_SECTOR)) return 0; idle_hook(); }
+  return 1;
+}
+int logo_write(uint32_t off, const uint8_t *d, int n) {
+  if ((off & 1) || n <= 0 || off >= LOGO_SIZE || (uint32_t)n > LOGO_SIZE - off) return 0;
+  for (int i = 0; i < n; i++) if (((const uint8_t *)fptr(LOGO_ADDR))[off + i] != 0xFF) return 0;   /* into wiped flash only */
+  return flash2_write(LOGO_ADDR + off, d, (uint32_t)n);
+}
+int logo_check(void) { return logo_ok() != 0; }
+int logo_clear(void) { return flash2_erase(LOGO_ADDR, FLASH2_SECTOR); }
+#endif
+
+#ifdef DT_F1
 /* EasyVNA-TNG-F 1.1 (from DipStick DM5CQ, which judged it the same way): did the right part go on?
    Judged from the raw readings by shape, not by size, so it holds on every band and on weak units:
    - a real OPEN and SHORT read about equal and opposite: |o + s| is small next to |o - s|;

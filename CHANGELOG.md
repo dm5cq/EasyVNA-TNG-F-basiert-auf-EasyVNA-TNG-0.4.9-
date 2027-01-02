@@ -2,6 +2,20 @@
 
 Eigene Versionsnummer des Forks; in Klammern der EasyVNA-TNG-Stand, auf dem er aufbaut.
 
+## 1.1-RC7 (TNG 0.4.9) – 02.01.2027 · Testversion
+
+Noch nicht auf dem Gerät geprüft.
+
+- **THRU direkt nach der Kalibrierung:** Nach SAVE von OPEN/SHORT/LOAD führt der Knopf „NEXT · THRU (S21)“
+  gleich zur THRU-Frage im S21-Menü (für den zuletzt benutzten S21-Bereich). BACK im S21-Menü geht ins Hauptmenü.
+- **Eigenes Startbild** wie in DipStick DM5CQ: mit `tools/bootbild.html` (deutsch) oder `tools/bootimage.html`
+  (englisch) in Chrome oder Edge über USB. Bis 392 × 440 Punkte sichtbar, 16 Farben, 64 KB bei 0x0804C800, derselbe
+  Platz und dasselbe Format wie in DipStick: ein dort geladenes Bild erscheint auch hier. Das Rufzeichen steht darunter.
+  Neuer USB-Befehl `logo` (begin / w / end / clear).
+- **Kleiner:** Drei Stellen (Kabel-Laufzeit, Frequenzeingabe am Tastenfeld und über USB) rechneten mit doppelter
+  Genauigkeit und zogen dafür ~2 KB Rechenroutinen ins Programm. Jetzt mit float bzw. ganzen Zahlen, gleiche
+  Ergebnisse (Simulator: Kabellänge 12,1 m wie vorher). Die Datei ist 161 KB, kleiner als DipStick V1.0.
+
 ## 1.1-RC6 (TNG 0.4.9) – 02.01.2027 · Testversion
 
 - **Eigene Versionsnummer:** Startbild und INFO zeigen nur noch „EasyVNA-TNG-F 1.1“, dazu „FORK BASED ON OE4JHW“

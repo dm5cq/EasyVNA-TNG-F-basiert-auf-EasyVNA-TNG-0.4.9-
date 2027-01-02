@@ -11,7 +11,7 @@
 #include "ui.h"
 #include "gfx.h"
 
-static char line[96];
+static char line[160];                        /* EasyVNA-TNG-F 1.1: "logo w" lines carry 64 bytes as hex */
 static int line_n;
 static uint32_t sh_f0 = 50000, sh_f1 = 900000000;
 static int sh_n = 101;
@@ -36,20 +36,18 @@ static void out_f(float v) {
 }
 static void out_f1(float v) { char b[16]; fmt_float(b, v, 1); out(b); }
 static uint32_t parse_freq(const char *s) {
-  /* plain Hz, or with k / M / G */
-  double v = 0, frac = 0, div = 1; int dot = 0;
+  /* plain Hz, or with k / M / G. EasyVNA-TNG-F 1.1: whole numbers only, no double maths (about 2 KB less) */
+  uint64_t v = 0; int dec = -1; uint32_t mul = 1;
   for (; *s; s++) {
-    if (*s >= '0' && *s <= '9') { if (dot) { div *= 10; frac = frac * 10 + (*s - '0'); } else v = v * 10 + (*s - '0'); }
-    else if (*s == '.') dot = 1;
-    else if (*s == 'k' || *s == 'K') { v = (v + frac / div) * 1e3; frac = 0; div = 1; break; }
-    else if (*s == 'M') { v = (v + frac / div) * 1e6; frac = 0; div = 1; break; }
-    else if (*s == 'G') { v = (v + frac / div) * 1e9; frac = 0; div = 1; break; }
-    else break;
+    if (*s >= '0' && *s <= '9') { if (v < 100000000000000ull) { v = v * 10 + (uint64_t)(*s - '0'); if (dec >= 0) dec++; } }
+    else if (*s == '.' && dec < 0) dec = 0;
+    else { if (*s == 'k' || *s == 'K') mul = 1000u; else if (*s == 'M') mul = 1000000u; else if (*s == 'G') mul = 1000000000u; break; }
   }
-  v += frac / div;
-  if (v < 0) v = 0;
-  if (v > 4e9) v = 4e9;
-  return (uint32_t)v;
+  if (dec < 0) dec = 0;
+  while (dec > 0 && mul % 10u == 0) { mul /= 10u; dec--; }     /* 1.5M = 15 x 100 000 */
+  uint64_t r = v > 4000000000000000000ull / mul ? 4000000000000000000ull : v * mul;
+  while (dec-- > 0) r /= 10u;
+  return r > 4000000000ull ? 4000000000u : (uint32_t)r;
 }
 
 /* EasyVNA-TNG-F 1.1: both ends inside the unit's range, start below stop */
@@ -233,10 +231,39 @@ static void cmd_s21test(void) {
   sweep_pause(p);
 }
 
+#ifdef DT_F1
+/* EasyVNA-TNG-F 1.1: the start picture, as in DipStick DM5CQ (tools/dm5cq/bootbild.html sends it)
+     logo                 what is stored: "logo 400x400 12345 bytes" or "logo none"
+     logo begin           wipes the picture's 64 KB
+     logo w <off> <hex>   writes up to 64 bytes at <off> (even, into wiped flash only)
+     logo end             checks it (size, checksum): "ok" or "bad"
+     logo clear           removes it */
+static int hexv(char c) { return c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1; }
+static void cmd_logo(int argc, char *argv[]) {
+  if (argc == 1) {
+    int w, h; uint32_t n; logo_size(&w, &h, &n);
+    if (!w) { out("logo none\r\n"); return; }
+    out("logo "); out_u((uint32_t)w); out("x"); out_u((uint32_t)h); out(" "); out_u(n); out(" bytes\r\n");
+    return;
+  }
+  const char *a = argv[1];
+  if (!strcmp(a, "begin")) { out(logo_begin() ? "ok\r\n" : "erase failed\r\n"); return; }
+  if (!strcmp(a, "end")) { out(logo_check() ? "ok\r\n" : "bad\r\n"); return; }
+  if (!strcmp(a, "clear")) { out(logo_clear() ? "ok\r\n" : "erase failed\r\n"); return; }
+  if (!strcmp(a, "w") && argc == 4) {
+    uint8_t d[64]; int n = 0; const char *h = argv[3];
+    while (h[0] && h[1] && n < 64) { int x = hexv(h[0]), y = hexv(h[1]); if (x < 0 || y < 0) break; d[n++] = (uint8_t)(x * 16 + y); h += 2; }
+    if (!n || *h) { out("usage: logo w <offset> <hex bytes>\r\n"); return; }
+    out(logo_write((uint32_t)strtoul(argv[2], 0, 10), d, n) ? "ok\r\n" : "write refused\r\n");
+    return;
+  }
+  out("usage: logo [begin | w <offset> <hex> | end | clear]\r\n");
+}
+#endif
 static void run(char *argv[], int argc) {
   const char *c = argv[0];
   if (!strcmp(c, "help")) {
-    out("commands: info version sweep scan data frequencies pause resume callsign capture ecap ecapb easy etap ekey lcdtest s21test s21gain touchcal reset\r\n");
+    out("commands: info version sweep scan data frequencies pause resume callsign capture ecap ecapb easy etap ekey lcdtest s21test s21gain touchcal logo reset\r\n");
   } else if (!strcmp(c, "version")) {
     out(TNG_VERSION "\r\n");
   } else if (!strcmp(c, "info")) {
@@ -308,6 +335,10 @@ static void run(char *argv[], int argc) {
     char b[8]; fmt_int(b, s21_gain); out(b); out("\r\n");
   } else if (!strcmp(c, "lcdtest")) {
     cmd_lcdtest();
+#ifdef DT_F1
+  } else if (!strcmp(c, "logo")) {
+    cmd_logo(argc, argv);
+#endif
   } else if (!strcmp(c, "easy")) {
     /* for the Web App and EasyVNA Desktop: name, version, screen size */
     out("EasyVNA-TNG " TNG_VERSION " 480 800\r\n");

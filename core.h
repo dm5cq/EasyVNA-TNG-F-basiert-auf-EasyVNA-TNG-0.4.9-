@@ -13,7 +13,7 @@
 #ifdef DT_F1
 /* EasyVNA-TNG-F, the NanoVNA-F fork (DM5CQ): its own version number. TNG_VERSION stays the upstream
    one, and the shell's "version" and "easy" answers keep it, so the web app sees EasyVNA-TNG. */
-#define F1_VERSION "1.1-RC6"
+#define F1_VERSION "1.1-RC7"
 #endif
 
 #define FREQ_MIN 50000u
@@ -102,6 +102,14 @@ int  cal_any(void);                              /* bit mask of slots holding a 
 void cal_measure(int std, void (*progress)(int pct));
 bool cal_have(int std);
 #ifdef DT_F1
+#define LOGO_ADDR 0x0804C800u                          /* EasyVNA-TNG-F 1.1: start picture, as DipStick DM5CQ */
+#define LOGO_SIZE 0x10000u
+int  logo_draw(int cx, int cy, int mw, int mh);
+void logo_size(int *w, int *h, uint32_t *n);   /* 0 x 0 = none */
+int  logo_begin(void);
+int  logo_write(uint32_t off, const uint8_t *d, int n);
+int  logo_check(void);
+int  logo_clear(void);
 int  cal_check(int just);                       /* EasyVNA-TNG-F 1.1: -1 = the parts look right, else bad * 4 + like */
 #endif
 int  cal_finish(void);                           /* computes error terms, saves; 0 = ok */

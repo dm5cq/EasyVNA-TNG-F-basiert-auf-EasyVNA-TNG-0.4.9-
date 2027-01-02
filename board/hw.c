@@ -668,6 +668,10 @@ static void fl_unlock(void) {
   if (FL_CTRL2 & 0x80) { FL_UNLOCK2 = 0x45670123; FL_UNLOCK2 = 0xCDEF89AB; }
 }
 static int fl_inside(uint32_t addr, uint32_t len) {
+#ifdef DT_F1
+  /* EasyVNA-TNG-F 1.1: also the start picture's 64 KB at 0x0804C800 (the same place as in DipStick DM5CQ) */
+  if (addr >= 0x0804C800u && len <= 0x10000u && addr + len <= 0x0805C800u) return 1;
+#endif
   return addr >= FLASH2_BASE && len <= FLASH2_SIZE && addr + len <= FLASH2_BASE + FLASH2_SIZE;
 }
 int flash2_erase(uint32_t addr, uint32_t len) {

@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NanoVNA-F start picture – DipStick DM5CQ / EasyVNA-TNG-F</title>
+<!--
+  Loads your own picture as the start screen of the NanoVNA-F (DipStick DM5CQ from V0.2-DM5CQ-5, EasyVNA-TNG-F from 1.1).
+  The picture is reduced to 16 colours and stored as runs (up to 480 x 520 pixels, 64 KB at most).
+  Sent with the console command "logo" over USB (Web Serial: Chrome or Edge). GPL v3 or later.
+  Format (NANOVNA_F/dm5cq_f1.c): 48-byte header (magic "LOGO", size, width, height, FNV-1a, 16 colours RGB565),
+  then 2 bytes a run: colour (4 bits) and length - 1 (12 bits).
+  German version: bootbild.html
+-->
+<style>
+  :root { --bg:#000; --panel:#1a1a1a; --text:#f0f0f0; --muted:#bebebe; --accent:#ffd000; --border:#444; --red:#ff4040; --green:#2ee07f; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font: 20px/1.45 system-ui, sans-serif; }
+  header { padding:20px 24px; border-bottom:3px solid var(--accent); display:flex; justify-content:space-between; align-items:center; gap:16px; }
+  h1 { margin:0; font-size:30px; color:var(--accent); }
+  main { padding:20px 24px; display:flex; flex-wrap:wrap; gap:32px; }
+  .col { flex:1 1 420px; max-width:640px; }
+  button, label.btn { font:inherit; font-weight:700; background:var(--accent); color:#000; border:0; border-radius:6px; padding:12px 22px; cursor:pointer; display:inline-block; }
+  button.sec, label.btn.sec { background:var(--panel); color:var(--accent); border:2px solid var(--accent); }
+  button:disabled { opacity:.4; cursor:default; }
+  .row { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin:14px 0; }
+  .help { color:var(--muted); }
+  .help b { color:var(--text); }
+  #status { font-weight:700; color:var(--muted); min-height:1.5em; }
+  #status.err { color:var(--red); } #status.ok { color:var(--green); }
+  input[type=range] { width:240px; accent-color: var(--accent); }
+  input[type=text] { font:inherit; background:var(--panel); color:var(--text); border:2px solid var(--border); border-radius:6px; padding:8px 12px; width:200px; }
+  .phone { width:240px; border:10px solid #2a2a2a; border-radius:18px; background:#000; }
+  .phone canvas { width:100%; display:block; }
+  progress { width:100%; height:18px; accent-color: var(--accent); }
+</style>
+</head>
+<body>
+<header><h1 data-t="title"></h1><button id="lang" class="sec"></button></header>
+<main>
+  <div class="col">
+    <p class="help" data-t="intro"></p>
+    <div class="row">
+      <label class="btn"><span data-t="pick"></span><input id="file" type="file" accept="image/*" hidden></label>
+    </div>
+    <div class="row"><span data-t="width"></span> <input id="size" type="range" min="120" max="480" step="8" value="400"> <b id="sizev"></b></div>
+    <div class="row"><label><input id="bg" type="checkbox" checked style="width:22px;height:22px;accent-color:var(--accent)"> <span data-t="bg"></span></label></div>
+    <div class="row"><span data-t="call"></span> <input id="call" type="text" maxlength="10" placeholder="DM5CQ"></div>
+    <p id="info" class="help"></p>
+    <div class="row">
+      <button id="send" disabled data-t="send"></button>
+      <button id="clear" class="sec" data-t="clear"></button>
+    </div>
+    <progress id="prog" value="0" max="1" hidden></progress>
+    <p id="status"></p>
+    <p class="help" data-t="notes"></p>
+  </div>
+  <div class="col">
+    <p class="help" data-t="preview"></p>
+    <div class="phone"><canvas id="screen" width="480" height="800"></canvas></div>
+  </div>
+</main>
+<script>
+"use strict";
+const T = {
+  de: { title: "NanoVNA-F · Startbild", lang: "English",
+        intro: "Ein eigenes Bild, z. B. das Logo des Ortsverbands, erscheint beim Einschalten über dem Rufzeichen. <b>So geht es:</b> Bild wählen, Größe einstellen, Gerät mit USB anschließen und einschalten, dann <b>„Ins Gerät laden“</b> und den COM-Port wählen. Nur Chrome oder Edge können das.",
+        pick: "Bild wählen", width: "Breite:", bg: "Hintergrund des Bildes schwarz machen (Farbe der Ecken)", call: "Rufzeichen (nur für die Vorschau):", send: "Ins Gerät laden", clear: "Startbild im Gerät löschen",
+        preview: "Vorschau des Startbildschirms (so zeigt ihn das Gerät):",
+        notes: "Das Bild wird auf 16 Farben gebracht. Logos und Grafiken mit klaren Flächen passen gut, Fotos werden grob. Es darf höchstens 64 KB groß werden; wird es zu groß, die Breite kleiner stellen. Kalibrierungen und Einstellungen bleiben unberührt. Benötigt DipStick DM5CQ ab V0.2-DM5CQ-5 oder EasyVNA-TNG-F ab 1.1.",
+        info: (w, h, n, ok) => `${w} × ${h} Punkte · ${n.toLocaleString("de")} Byte von 65.488` + (ok ? "" : " – <b style='color:#ff4040'>zu groß, bitte kleiner stellen</b>"),
+        noserial: "Dieser Browser kann kein USB-Seriell. Bitte Chrome oder Edge nehmen.", noport: "Kein Port gewählt.",
+        erasing: "Lösche den Speicher für das Bild …", sending: (a, b) => `Übertrage … ${a} von ${b} Byte`, checking: "Prüfe …",
+        done: "Fertig! Das Gerät aus- und einschalten, dann erscheint das Bild.", bad: "Das Gerät meldet einen Fehler: ", cleared: "Startbild gelöscht. Beim nächsten Start erscheint der normale Bildschirm.",
+        noanswer: "Keine Antwort vom Gerät. Ist DipStick DM5CQ (ab V0.2-DM5CQ-5) oder EasyVNA-TNG-F (ab 1.1) drauf?", old: "Das Gerät kennt den Befehl „logo“ nicht: bitte zuerst DipStick DM5CQ (ab V0.2-DM5CQ-5) oder EasyVNA-TNG-F (ab 1.1) aufspielen.",
+        none: "Noch kein Bild gewählt." },
+  en: { title: "NanoVNA-F · start picture", lang: "Deutsch",
+        intro: "Your own picture, e.g. your club's logo, shows above the call sign when the unit starts. <b>How:</b> pick a picture, set its size, connect the unit by USB and switch it on, then <b>“Load into the unit”</b> and pick its serial port. Only Chrome or Edge can do this.",
+        pick: "Pick a picture", width: "Width:", bg: "Make the picture's background black (the corners' colour)", call: "Call sign (preview only):", send: "Load into the unit", clear: "Remove the start picture from the unit",
+        preview: "Preview of the start screen (as the unit shows it):",
+        notes: "The picture is reduced to 16 colours. Logos and graphics with clear areas work well, photos come out rough. It may be 64 KB at most; if it is too big, make it narrower. Calibrations and settings are not touched. Needs DipStick DM5CQ V0.2-DM5CQ-5 or later, or EasyVNA-TNG-F 1.1 or later.",
+        info: (w, h, n, ok) => `${w} × ${h} pixels · ${n.toLocaleString("en")} bytes of 65,488` + (ok ? "" : " – <b style='color:#ff4040'>too big, please make it smaller</b>"),
+        noserial: "This browser has no Web Serial. Please use Chrome or Edge.", noport: "No port chosen.",
+        erasing: "Wiping the picture's memory …", sending: (a, b) => `Sending … ${a} of ${b} bytes`, checking: "Checking …",
+        done: "Done! Switch the unit off and on to see the picture.", bad: "The unit reports an error: ", cleared: "Start picture removed. The next start shows the usual screen.",
+        noanswer: "No answer from the unit. Is DipStick DM5CQ (V0.2-DM5CQ-5 or later) or EasyVNA-TNG-F (1.1 or later) installed?", old: "The unit does not know the \"logo\" command: please install DipStick DM5CQ (V0.2-DM5CQ-5 or later) or EasyVNA-TNG-F (1.1 or later) first.",
+        none: "No picture chosen yet." },
+};
+let L = "en";                            // English page; German: bootbild.html (the button switches too)
+const $ = id => document.getElementById(id);
+function applyLang() {
+  document.documentElement.lang = L;
+  document.querySelectorAll("[data-t]").forEach(e => e.innerHTML = T[L][e.dataset.t]);
+  $("lang").textContent = T[L].lang;
+  showInfo();
+}
+$("lang").onclick = () => { L = L === "de" ? "en" : "de"; applyLang(); render(); };
+function status(t, cls) { const s = $("status"); s.innerHTML = t; s.className = cls || ""; }
+
+const MAXW = 480, MAXH = 520, MAXDATA = 0x10000 - 48;
+let srcImg = null, enc = null;           // enc: {w, h, pal[16] (RGB565), runs Uint8Array, rgb (preview pixels)}
+window.dm5cqLogo = () => enc;            // for tests
+
+// ---- 16 colours (k-means on a sample), then runs ----
+function quantize(data, n) {
+  const px = [];
+  const step = Math.max(1, Math.floor(data.length / 4 / 30000));
+  for (let i = 0; i < data.length; i += 4 * step) px.push([data[i], data[i + 1], data[i + 2]]);
+  // start: the most common colours on a coarse grid
+  const hist = new Map();
+  for (const p of px) { const k = (p[0] >> 4) << 8 | (p[1] >> 4) << 4 | (p[2] >> 4); hist.set(k, (hist.get(k) || 0) + 1); }
+  let cent = [...hist.entries()].sort((a, b) => b[1] - a[1]).slice(0, n).map(([k]) => [((k >> 8) & 15) * 17, ((k >> 4) & 15) * 17, (k & 15) * 17]);
+  while (cent.length < n) cent.push([0, 0, 0]);
+  for (let it = 0; it < 10; it++) {
+    const sum = cent.map(() => [0, 0, 0, 0]);
+    for (const p of px) { const c = nearest(cent, p); const s = sum[c]; s[0] += p[0]; s[1] += p[1]; s[2] += p[2]; s[3]++; }
+    cent = cent.map((c, i) => sum[i][3] ? [sum[i][0] / sum[i][3], sum[i][1] / sum[i][3], sum[i][2] / sum[i][3]] : c);
+  }
+  return cent.map(c => c.map(v => Math.round(v)));
+}
+function nearest(cent, p) {
+  let b = 0, bd = 1e9;
+  for (let i = 0; i < cent.length; i++) { const d = (cent[i][0] - p[0]) ** 2 + (cent[i][1] - p[1]) ** 2 + (cent[i][2] - p[2]) ** 2; if (d < bd) { bd = d; b = i; } }
+  return b;
+}
+const to565 = c => ((c[0] >> 3) << 11) | ((c[1] >> 2) << 5) | (c[2] >> 3);
+const from565 = v => [((v >> 11) & 31) * 255 / 31 | 0, ((v >> 5) & 63) * 255 / 63 | 0, (v & 31) * 255 / 31 | 0];
+
+function encode() {
+  if (!srcImg) { enc = null; return; }
+  let w = Math.min(MAXW, +$("size").value), h = Math.round(srcImg.height * w / srcImg.width);
+  if (h > MAXH) { h = MAXH; w = Math.round(srcImg.width * h / srcImg.height); }
+  w = Math.max(1, w); h = Math.max(1, h);
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  const g = c.getContext("2d"); g.fillStyle = "#000"; g.fillRect(0, 0, w, h); g.drawImage(srcImg, 0, 0, w, h);
+  const data = g.getImageData(0, 0, w, h).data;
+  if ($("bg").checked) {                       // the corners' colour, and what is close to it, becomes the screen's black
+    const k = [0, w - 1, (h - 1) * w, h * w - 1].map(i => [data[4 * i], data[4 * i + 1], data[4 * i + 2]]);
+    const bgc = k.sort((a, b) => (a[0] + a[1] + a[2]) - (b[0] + b[1] + b[2]))[1];
+    for (let i = 0; i < w * h; i++) {
+      const d = Math.abs(data[4 * i] - bgc[0]) + Math.abs(data[4 * i + 1] - bgc[1]) + Math.abs(data[4 * i + 2] - bgc[2]);
+      if (d < 36) data[4 * i] = data[4 * i + 1] = data[4 * i + 2] = 0;
+    }
+  }
+  const cent = quantize(data, 16);
+  const pal = cent.map(to565), palRGB = pal.map(from565);
+  const idx = new Uint8Array(w * h);
+  const cache = new Map();
+  for (let i = 0; i < w * h; i++) {
+    const k = data[4 * i] << 16 | data[4 * i + 1] << 8 | data[4 * i + 2];
+    let v = cache.get(k); if (v === undefined) { v = nearest(palRGB, [data[4 * i], data[4 * i + 1], data[4 * i + 2]]); cache.set(k, v); }
+    idx[i] = v;
+  }
+  const runs = [];
+  for (let i = 0; i < idx.length;) {
+    let n = 1; while (i + n < idx.length && idx[i + n] === idx[i] && n < 4096) n++;
+    runs.push(idx[i] << 4 | (n - 1) >> 8, (n - 1) & 255); i += n;
+  }
+  enc = { w, h, pal, palRGB, runs: Uint8Array.from(runs) };
+}
+// The device draws exactly this: decode the runs again for the preview
+function render() {
+  const cv = $("screen"), g = cv.getContext("2d");
+  g.fillStyle = "#000"; g.fillRect(0, 0, 480, 800);
+  let bottom = 0;
+  if (enc) {
+    const im = g.createImageData(enc.w, enc.h);
+    let p = 0;
+    for (let i = 0; i + 1 < enc.runs.length; i += 2) {
+      const col = enc.palRGB[enc.runs[i] >> 4]; let n = ((enc.runs[i] & 15) << 8 | enc.runs[i + 1]) + 1;
+      while (n-- && p < enc.w * enc.h) { im.data.set([col[0], col[1], col[2], 255], 4 * p); p++; }
+    }
+    const x0 = (480 - enc.w) >> 1;
+    g.putImageData(im, x0, 30);
+    bottom = 30 + enc.h;
+  }
+  const y = bottom ? bottom + 20 : 300, call = $("call").value.toUpperCase();
+  g.textAlign = "center"; g.textBaseline = "top";
+  if (call) { g.fillStyle = "#f0f0f0"; g.font = "bold 40px sans-serif"; g.fillText(call, 240, y); }
+  g.fillStyle = "#ffd000"; g.font = "bold 30px sans-serif"; g.fillText("DipStick", 240, bottom ? y + 50 : 380);
+  g.fillStyle = "#bebebe"; g.font = "bold 16px sans-serif";
+  const ty = bottom ? y + 100 : 440;
+  g.fillText("NanoVNA-F · V1.0-DM5CQ · TNX HamRadioDude, OE4JHW", 240, ty);
+  g.fillStyle = "#f0f0f0"; g.fillText("Signal check: ref −20 dB, port −25 dB", 240, ty + 26);
+}
+function showInfo() {
+  if (!enc) { $("info").innerHTML = T[L].none; $("send").disabled = true; return; }
+  const ok = enc.runs.length <= MAXDATA;
+  $("info").innerHTML = T[L].info(enc.w, enc.h, enc.runs.length + 48, ok);
+  $("send").disabled = !ok;
+}
+function update() { encode(); render(); showInfo(); }
+$("size").oninput = () => { $("sizev").textContent = $("size").value + " px"; update(); };
+$("call").oninput = render;
+$("bg").onchange = update;
+$("file").onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const img = new Image();
+  img.onload = () => { srcImg = img; $("size").value = Math.min(400, img.width); $("sizev").textContent = $("size").value + " px"; update(); };
+  img.src = URL.createObjectURL(f);
+};
+
+// ---- the header, as dm5cq_f1.c reads it ----
+function fnv(bytes) { let h = 2166136261; for (const b of bytes) h = Math.imul(h ^ b, 16777619) >>> 0; return h >>> 0; }
+function header() {
+  const b = new Uint8Array(48), v = new DataView(b.buffer);
+  v.setUint32(0, 0x4F474F4C, true); v.setUint32(4, enc.runs.length, true);
+  v.setUint16(8, enc.w, true); v.setUint16(10, enc.h, true); v.setUint32(12, fnv(enc.runs), true);
+  enc.pal.forEach((c, i) => v.setUint16(16 + 2 * i, c, true));
+  return b;
+}
+window.dm5cqHeader = () => header();
+
+// ---- talking to the unit: one command, wait for the prompt ----
+async function withPort(job) {
+  if (!("serial" in navigator)) { status(T[L].noserial, "err"); return; }
+  let port; try { port = await navigator.serial.requestPort(); } catch (e) { status(T[L].noport); return; }
+  await port.open({ baudRate: 115200 });
+  const enc8 = new TextEncoder(), dec = new TextDecoder(), wr = port.writable.getWriter(), rd = port.readable.getReader();
+  let buf = "", pending = null;
+  // One read at a time: a read that the timer overtook is kept and waited for again, never thrown
+  // away with the data it brings (that lost answers when the unit took longer than 200 ms)
+  const next = () => pending || (pending = rd.read().then(r => { pending = null; return r; }));
+  const cmd = async (line, ms = 4000) => {
+    buf = ""; await wr.write(enc8.encode(line + "\r"));
+    const end = Date.now() + ms;
+    while (!buf.includes("ch> ")) {
+      if (Date.now() > end) throw new Error(T[L].noanswer);
+      const r = await Promise.race([next(), new Promise(res => setTimeout(() => res({}), 200))]);
+      if (r.value) buf += dec.decode(r.value);
+    }
+    return buf;
+  };
+  try { await cmd(""); await job(cmd); }
+  catch (e) { status(e.message, "err"); }
+  finally {
+    try { await rd.cancel(); } catch (_) {}
+    try { rd.releaseLock(); wr.releaseLock(); await port.close(); } catch (_) {}
+    $("prog").hidden = true;
+  }
+}
+const hex = (b, i, n) => Array.from(b.subarray(i, i + n), x => x.toString(16).padStart(2, "0")).join("");
+$("send").onclick = () => withPort(async cmd => {
+  const info = await cmd("logo");
+  if (info.includes("logo?")) { status(T[L].old, "err"); return; }
+  status(T[L].erasing);
+  let r = await cmd("logo begin", 15000);
+  if (!/\r\nok\r\n/.test(r)) { status(T[L].bad + r.split("\r\n")[1], "err"); return; }
+  const data = enc.runs, pr = $("prog"); pr.hidden = false; pr.max = data.length; pr.value = 0;
+  for (let i = 0; i < data.length; i += 64) {
+    const n = Math.min(64, data.length - i);
+    r = await cmd(`logo w ${48 + i} ${hex(data, i, n)}`);
+    if (!/\r\nok\r\n/.test(r)) { status(T[L].bad + r.split("\r\n")[1], "err"); return; }
+    pr.value = i + n; status(T[L].sending(i + n, data.length));
+  }
+  r = await cmd(`logo w 0 ${hex(header(), 0, 48)}`);                       // the header last: a half-sent picture is never shown
+  if (!/\r\nok\r\n/.test(r)) { status(T[L].bad + r.split("\r\n")[1], "err"); return; }
+  status(T[L].checking);
+  r = await cmd("logo end");
+  if (/\r\nok\r\n/.test(r)) status(T[L].done, "ok"); else status(T[L].bad + r.split("\r\n")[1], "err");
+});
+$("clear").onclick = () => withPort(async cmd => {
+  const r = await cmd("logo clear", 8000);
+  if (r.includes("logo?")) status(T[L].old, "err");
+  else if (/\r\nok\r\n/.test(r)) status(T[L].cleared, "ok"); else status(T[L].bad + r.split("\r\n")[1], "err");
+});
+applyLang(); render();
+$("sizev").textContent = $("size").value + " px";
+</script>
+</body>
+</html>

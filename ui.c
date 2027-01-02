@@ -310,6 +310,11 @@ static void splash_draw(void) {
   gfx_rbox(392, 770, 54, 30, 0, 15, 15, 0, A(C_OR));
   txt_on(88, 9, &f_18b, 1, ON(), A(C_OR), AL_LEFT, "BOOT");
   txt_on(281, 778, &f_18b, 2, ON(), A(C_LA), AL_CENTER, "BY OE4JHW");
+#ifdef DT_F1
+  /* EasyVNA-TNG-F 1.1: your own start picture, if one is stored (at most 392 x 440), the call sign under it */
+  if (logo_draw(282, 262, 392, 440)) { if (cfg.call[0]) txt(282, 494, &f_34, 3, TX(C_TA), AL_CENTER, cfg.call); }
+  else
+#endif
   seal(282, 286);
   txt(282, 548, &f_56, 6, TX(C_OR), AL_CENTER, "EASYVNA");
 #ifdef DT_F1
@@ -644,17 +649,18 @@ static void keypad_open(uint32_t *target, const char *title, int back) {
   scr_prev = back; scr = S_KEYPAD; need_full = true;
 }
 static uint32_t kp_value(int unit_mhz) {
-  double v = 0, div = 1; int dot = 0;
+  /* EasyVNA-TNG-F 1.1: whole numbers only (no double maths); rounds to the nearest Hz */
+  uint64_t v = 0; int dec = -1;
   for (const char *p = kp_buf; *p; p++) {
-    if (*p == '.') { dot = 1; continue; }
-    v = v * 10 + (*p - '0');
-    if (dot) div *= 10;
+    if (*p == '.') { if (dec < 0) dec = 0; continue; }
+    if (v < 100000000000ull) { v = v * 10 + (uint64_t)(*p - '0'); if (dec >= 0) dec++; }
   }
-  v /= div;
-  v *= unit_mhz ? 1e6 : 1e3;
+  uint64_t d = 1;
+  for (int k = dec; k > 0; k--) d *= 10u;
+  v = (v * (unit_mhz ? 1000000u : 1000u) + d / 2) / d;
   if (v < FREQ_MIN) v = FREQ_MIN;
   if (v > FREQ_MAX) v = FREQ_MAX;
-  return (uint32_t)(v + 0.5);
+  return (uint32_t)v;
 }
 
 static bool info_rf;                         /* SETUP -> INFO: receiver check done */
@@ -1548,7 +1554,9 @@ static void start_cable(void) { sweep_pause(true); cb_state = 0; cb_busy = false
 
 /* round-trip delay from the phase slope of a sweep: unwrap, then a straight line through it */
 static float delay_of(const gam_t *g, int n, uint32_t f0, uint32_t f1, float *maxstep, float *mag) {
-  double sx = 0, sy = 0, sxx = 0, sxy = 0, ph = g_phase(g[0]), m = 0;
+  /* EasyVNA-TNG-F 1.1: in float, with x centred on the middle point (sum of x = 0), so no double
+     maths is needed (that saved about 2 KB) and the fit is no less exact: slope = sum xy / sum xx */
+  float c = (n - 1) * 0.5f, sxx = 0, sxy = 0, ph = g_phase(g[0]), m = 0;
   float worst = 0;
   for (int i = 0; i < n; i++) {
     if (i) {
@@ -1558,14 +1566,15 @@ static float delay_of(const gam_t *g, int n, uint32_t f0, uint32_t f1, float *ma
       if (fabsf(d) > worst) worst = fabsf(d);
       ph += d;
     }
-    double f = (double)f0 + (double)(f1 - f0) * i / (n - 1);
-    sx += f; sy += ph; sxx += f * f; sxy += f * ph;
+    float x = i - c;
+    sxx += x * x; sxy += x * ph;
     m += g_mag(g[i]);
   }
-  double slope = (n * sxy - sx * sy) / (n * sxx - sx * sx);   /* rad per Hz */
+  float step = n > 1 ? (float)(f1 - f0) / (float)(n - 1) : 1;   /* Hz per point */
+  float slope = sxx > 0 ? sxy / sxx / step : 0;                  /* rad per Hz */
   if (maxstep) *maxstep = worst;
-  if (mag) *mag = (float)(m / n);
-  return (float)(-slope / 6.2831853);
+  if (mag) *mag = m / n;
+  return -slope / 6.2831853f;
 }
 static void cable_length(void) {
   float v = cb_v(), worst, mag;
@@ -2316,7 +2325,11 @@ static void cal_button(void) {
   char b[24];
   const char *l = cal_step >= 3 ? "SAVE " S_DOT " FINISH" : "OK " S_DOT " MEASURE";
   if (cal_busy_pct >= 0) { char *p = sc(b, "MEASURING "); p = fmt_int(p, cal_busy_pct); sc(p, " %"); l = b; }
+#ifdef DT_F1
+  if (cal_step == 4) l = "NEXT " S_DOT " THRU (S21)";   /* EasyVNA-TNG-F 1.1: on to PORT 2, as in DipStick */
+#else
   if (cal_step == 4) l = "SAVED " S_DOT " BACK";
+#endif
   int role = cal_busy_pct >= 0 ? C_PE : C_TA;
   gfx_rbox(100, 590, 364, 80, 40, 40, 40, 40, A(role));
   txt_on(282, 590 + 26, &f_34, 3, ON(), A(role), AL_CENTER, l);
@@ -2382,7 +2395,11 @@ static void cal_draw(void) {
   txt(100, 714, &f_20, 1, TX(C_LA), AL_LEFT, "AFTER THE LAST STEP");
 }
 static void cal_ok(void) {
+#ifdef DT_F1
+  if (cal_step == 4) { start_s21(); s21_state = 1; return; }   /* the THRU question for the last S21 range */
+#else
   if (cal_step == 4) { sweep_pause(false); go(S_MAIN); return; }
+#endif
   if (cal_step >= 3) {
     int e = cal_finish();
     cal_step = e ? 3 : 4;

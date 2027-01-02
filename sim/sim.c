@@ -71,7 +71,11 @@ int touch_raw(int *x, int *y) { clk++; if (tx < 0) return 0; *x = tx; *y = ty; r
 void spi_flash_read(uint32_t addr, uint8_t *buf, uint32_t len) { memset(buf, 0, len); }
 
 /* ---------------- flash ---------------- */
+#ifdef DT_F1
+uint8_t sim_flash[0x0805C800u - FLASH2_BASE];      /* EasyVNA-TNG-F 1.1: to the end of the start picture */
+#else
 uint8_t sim_flash[FLASH2_SIZE];
+#endif
 int flash2_erase(uint32_t addr, uint32_t len) { memset(sim_flash + (addr - FLASH2_BASE), 0xFF, len); return 1; }
 int flash2_write(uint32_t addr, const void *d, uint32_t len) { memcpy(sim_flash + (addr - FLASH2_BASE), d, len); return 1; }
 void bat_init(void) {}
@@ -262,6 +266,12 @@ int main(int argc, char **argv) {
   }
   if (argc > 1) outdir = argv[1];
   memset(sim_flash, 0xFF, sizeof sim_flash);
+#ifdef DT_F1
+  { /* EasyVNA-TNG-F 1.1: SIM_LOGO=file puts a start picture (as bootbild.html makes it) into the flash */
+    const char *lg = getenv("SIM_LOGO"); FILE *f = lg ? fopen(lg, "rb") : 0;
+    if (f) { if (fread(sim_flash + (LOGO_ADDR - FLASH2_BASE), 1, LOGO_SIZE, f)) {} fclose(f); }
+  }
+#endif
   cfg_load();
   /* touch "calibration" that maps 1:1 */
   cfg.touch_ok = 1; cfg.touch[0] = 0; cfg.touch[1] = 60; cfg.touch[2] = 360; cfg.touch[3] = 150; cfg.touch[4] = 500;
@@ -335,7 +345,12 @@ int main(int argc, char **argv) {
   sim_std = 2; press(BTN_MID); run_ms(300);                     /* a good load */
   press(BTN_MID); run_ms(300); shot("cal_saved");               /* save */
   sim_std = -1;
+#ifdef DT_F1
+  press(BTN_MID); run_ms(300); shot("cal_next_thru");           /* EasyVNA-TNG-F 1.1: on to the S21 THRU question */
+  side(0); run_ms(300); side(0); run_ms(300);                   /* not now; S21 BACK -> main menu */
+#else
   press(BTN_MID); run_ms(300);                                  /* done -> main menu */
+#endif
   sim_temp_mv -= 55;                                            /* about 13 degrees warmer */
   run_ms(100000); shot("calhint_temp");
   tap(282, 674); run_ms(300);
